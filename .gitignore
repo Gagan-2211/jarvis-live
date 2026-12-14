@@ -28,3 +28,4 @@
 !/research_agent/
 /research_agent/*
 !/research_agent/*.py
+!/docs/development/HERMES_CAPABILITIES.md
