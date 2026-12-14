@@ -11,3 +11,13 @@
 | Keep the prototype's conservative budget policy. | An exact allowlist limits local guesses in `AUTO`. Missing or low allowance requires explicit per-request approval, and exhausted allowance blocks. This protects the available cloud budget while usage measurement and routing are being proven. |
 
 The last two entries record existing prototype choices. Future changes should record the reason, affected components and verification in this file.
+
+## Stable JARVIS core
+
+| Decision | Reason |
+| --- | --- |
+| Use the existing Hermes `gateway ensure` path for local boot. | `gateway attach` could only discover an existing owner. Hermes already validates profile ownership and stale PID identity and serialises gateway ownership with its runtime lock. |
+| Keep a per-profile single flight and cap automatic local redials. | Window and transport callers share expensive backend discovery. Bootstrap failures stop at recovery and socket retries use the existing jittered backoff and manual recovery action. |
+| Scope speaker permission to the packaged native main frame. | The chosen device is used only by the speech element. Preview guests retain their existing policy and JARVIS never changes the default system sink. |
+| Sample the external GPU command every 15 seconds. | The HUD retains its visual behaviour and frequent lightweight host readings while reducing process launches for GPU telemetry. |
+| Package using the existing runtime, Electron cache and native inputs. | Isolated smoke runs exercise natural gateway ownership and restart without modifying live authentication, model settings, memories, or conversations. |

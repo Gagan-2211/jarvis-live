@@ -1,5 +1,46 @@
 # Test results
 
+## 2026-12-14 stable core
+
+The focused desktop run used the installed Node 26.12.1 and Vitest 4.1.12. It passed typecheck and all 108 tests across 12 files, including audio routing, unavailable-device handling, startup single flight, CLI cancellation, HUD, telemetry, and gateway and wake recovery contracts.
+
+The final checkpoint sources passed a second desktop typecheck plus all 11 targeted tests in the ensure deadline, session permission policy and detached gateway restart suites. The follow-up took 21.89 s wall time, peaked at 1,210,104 KiB RSS and stayed at or below 87 °C.
+
+```bash
+cd ~/JARVIS_LIVE/interfaces/jarvis-hud/apps/desktop
+node scripts/typecheck.mjs
+./node_modules/.bin/vitest run --maxWorkers=1 src/app/jarvis src/lib/voice-playback.test.ts electron/jarvis-telemetry.test.ts electron/local-gateway-deadline.test.ts electron/local-gateway.test.ts electron/local-gateway-unsafe-path.test.ts electron/backend-start-failure.test.ts electron/session-permission-policy.test.ts src/app/gateway/hooks/use-gateway-boot-initial-connect.test.ts src/app/gateway/hooks/wake-recovery.test.ts
+./node_modules/.bin/vitest run --maxWorkers=1 electron/local-gateway-deadline.test.ts electron/session-permission-policy.test.ts electron/local-gateway-restart-detach.test.ts
+```
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Linux desktop build and packaging | Pass | `node scripts/build.mjs` then `node scripts/run-electron-builder.mjs --prepared build/packager/linux-x64/prepared.json --native-deps build/native-deps --linux --x64 --dir -c.directories.output=<candidate directory>`. Existing runtime and prepared inputs were reused. The installed archive SHA-256 is `354db8786178a4ed18fa65eb37e210f1a855cbf21de86a596f5c87c3dd779c12`. |
+| Packaged launcher with no gateway owner | Pass | Isolated profile, real Electron and Hermes, no model prompt. The HUD reached connected and the renderer reported ready. One gateway owned the profile. A second launcher targeting the same desktop state exited and left the owner unchanged. |
+| Shutdown of the old installed HUD before package replacement | Pass | Normal window-close request removed its process. The live Hermes owner stayed up. The old package was backed up before the exchange. |
+| Installed launcher with a healthy gateway | Pass | Standard `~/JARVIS_LIVE/launch_jarvis_hud.sh` reached renderer-ready with the same live gateway PID and process start identity. |
+| Packaged launcher with stale gateway state | Pass | Started from the archived runtime lock of a terminated fixture owner and a stale PID record pointing at a live unrelated test process. The HUD reached connected with a new sole owner. The unrelated process remained alive. |
+| Packaged launcher after the previous HUD was killed | Pass | Started with the same isolated Electron state after the previous HUD was killed with `SIGKILL`. The resulting HUD reached connected, then closed normally and left its owner running. |
+| Graceful gateway stop | Pass | The isolated owner exited on `SIGTERM` and cleared its PID file. The live profile's gateway was outside the test. |
+| Packaged restart after a graceful stop | Pass | The launcher started a fresh owner and reached connected in the same fixture after the previous gateway had stopped. The HUD closed normally and the new owner also stopped cleanly. |
+| Native Electron device selection across HUD restarts | Pass | Two packaged renderer launches used the exact stored device IDs. Capture and a silent WAV routed to the chosen PulseAudio test microphone and separate sink. The isolated server's default sink stayed unchanged. Both HUDs exited normally. This exercised Chromium and PulseAudio without mocking browser media methods. It did not exercise a physical device or a provider-backed voice turn. |
+
+The first empty-profile fixture failed before gateway discovery because it had no installed dependency record. Its model and profile state stayed isolated after borrowing only prepared dependency state and tools. One packaged test attempted to click a window control under the unconfigured-provider onboarding overlay. The overlay intercepted the click. Subsequent runs used the native window control directly.
+
+| Workload | Wall time | CPU time | Peak RSS and temperature |
+| --- | --- | --- | --- |
+| Focused suite and desktop typecheck, throttled | 113.49 s | 38.98 s user, 3.87 s system | 1,212,408 KiB peak per process, 87 °C |
+| Successful renderer, Electron and package build, throttled | 57.25 s | 23.69 s user, 3.80 s system | 2,836,144 KiB peak per process, 89 °C |
+| Successful isolated cold packaged launch, throttled | 31.49 s to connected | Main 1.90 CPU s and gateway 9.71 CPU s | Main 187 MiB RSS, gateway 354 MiB RSS at readiness |
+| Packaged stale-state recovery, throttled | 30.45 s to connected | Main 1.73 CPU s and gateway 10.62 CPU s | Main 200 MiB RSS, gateway 343 MiB RSS at readiness |
+| Packaged restart after the HUD was killed, throttled | 32.28 s to connected | Main 2.00 CPU s and gateway 10.08 CPU s | Main 181 MiB RSS, gateway 407 MiB RSS at readiness |
+| Packaged start after a graceful gateway stop, throttled | 32.61 s to connected | Main 1.83 CPU s and gateway 10.12 CPU s | Main 184 MiB RSS, gateway 374 MiB RSS at readiness. Run peak 88 °C. |
+| Installed live warm restart | 7.8 s to renderer-ready | Separate gateway was reused | Main 205,140 KiB RSS at readiness, 89 °C peak during the check |
+
+CPU package and core sensors were monitored during workloads. Runs that reached 90 °C were stopped at the first qualifying sample. The earliest stopped attempt sampled 96 °C. With JARVIS validation stopped, desktop samples still ranged from 76 to 87 °C, with one Firefox content process using about 151% of one logical CPU and Firefox main about 104% in the same one-second sample. One installed HUD renderer sample reached 51%. These observations establish concurrent load and thermal headroom limits. They do not isolate the cause to any single process.
+
+Stale state was tested by reusing records from an interrupted fixture and simulating PID reuse. The host was not rebooted. Test runs used temporary power and CPU constraints, so their times are observations from this host. The isolated PulseAudio server and test gateway were stopped after verification.
+
 ## 2026-12-14 continuity baseline
 
 All commands ran from `~/JARVIS_LIVE` except where the desktop working directory is shown below. The router run used Node 24.22.3. Desktop tests used Vitest 4.1.12 with the installed checkout dependencies.

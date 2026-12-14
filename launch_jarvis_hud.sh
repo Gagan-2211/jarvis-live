@@ -19,6 +19,7 @@ fi
 
 export HERMES_HOME="$profile"
 export HERMES_DESKTOP_HERMES_ROOT="$runtime"
+export HERMES_DESKTOP_HERMES="$runtime/.hermes/bin/hermes"
 export HERMES_DESKTOP_USER_DATA_DIR="$root/interfaces/jarvis-desktop-state"
 export HERMES_DESKTOP_CWD="$root/workspace"
 unset ELECTRON_DISABLE_SANDBOX ELECTRON_RUN_AS_NODE HERMES_DESKTOP_DEV_SERVER HERMES_DESKTOP_BOOT_FAKE

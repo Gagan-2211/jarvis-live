@@ -1,5 +1,13 @@
 # Development state
 
+## 2026-12-14 stable core implementation
+
+- The packaged launcher pins the installed runtime. Local HUD boot now uses Hermes `gateway ensure` to attach or start. Concurrent clients for a profile share one startup request. The renderer caps automatic local reconnection and offers manual recovery. Explicit restart drains through the gateway's own lifecycle.
+- The sentence-playback test has its own audio setup. It checks that selection precedes playback and that an unavailable selection yields an error without playback on the default sink. HUD audio tests verify that capture and playback use saved selections. The native speaker permission is limited to the packaged main frame.
+- GPU telemetry runs a separate, slower sample cycle. Host temperature is still affected by other applications. See [test results](TEST_RESULTS.md) for measured resource use and the verified launch cases.
+- The updated Linux package is installed. It connected to the existing live owner after the original HUD was closed, and the isolated package recovered both stale gateway state and a previously killed HUD. Native capture and playback on separately selected PulseAudio test devices survived a HUD restart. Physical-device and provider-backed transcription, model and speech turns remain unverified.
+- The existing application data and Hermes checkout were retained. Routing stays at the standalone prototype stage. The [handoff](HANDOFF.md) records the source checkpoints and package rollback path.
+
 ## 2026-12-14 continuity baseline
 
 - The existing CLI launcher, packaged Linux desktop launcher and Hermes runtime are present. The packaged binary, archive, runtime executable and profile configuration satisfy the desktop launcher's file checks.
@@ -7,14 +15,12 @@
 - The standalone router supports four modes, route selection and conservative cloud approval. Its TypeScript compiles to the existing JavaScript, and all 21 policy cases passed.
 - Codex and Claude Code now share this directory as the source for architecture, state, handoff, results and decisions. The live root has a local Git baseline for the launchers and router and a separate continuity documentation commit.
 
-## Open issues
+## Limitations at the previous continuity baseline
 
 - The selected-speaker sentence-playback test fails in jsdom because the existing `FakeAudio` setup belongs to a sibling suite. The runtime fails on the test's real jsdom `Audio` object, which has no `setSinkId`. Real Electron speaker selection still needs a smoke test.
 - The existing package was checked for file prerequisites only. Its source parity, launch, real text and voice turns, and actual device behavior remain unverified.
 - The prototype has no live routing integration. Ollama availability, provider selection, strict local isolation, native execution, and real usage percentages have no end-to-end verification.
 
-## Next milestones
+## Deferred work from the previous continuity baseline
 
-1. Stabilise voice verification. Reuse `FakeAudio` in the sentence-playback suite with scoped setup and teardown. Rerun the isolated case, focused suite and desktop typecheck. Then smoke-test the existing package before deciding whether a rebuild is needed.
-2. Trace the existing desktop submission and backend admission path once, starting at the files listed in the [handoff](HANDOFF.md). Prove per-turn model/provider selection and usage freshness with a temporary Hermes profile and test doubles.
-3. Keep the current launch path as the default while testing opt-in routing. Verify that strict local works without cloud or hosted tool activity, that approvals are bound to the exact request, and that unavailable or exhausted routes yield the intended result. Record the evidence before enabling live routing.
+Only resume intelligent routing as a separate milestone. The relevant gateway admission seams are listed in the [handoff](HANDOFF.md). Strict local isolation, per-turn provider selection and quota measurement still need integration evidence before activation.
