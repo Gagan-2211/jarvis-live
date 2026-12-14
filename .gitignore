@@ -1,0 +1,26 @@
+# The live directory also contains private runtime state and nested repositories.
+# Track only reviewed JARVIS-owned files explicitly listed below.
+/*
+!/.gitignore
+!/AGENTS.md
+!/CLAUDE.md
+!/start_hermes.sh
+!/launch_jarvis_hud.sh
+!/docs/
+/docs/*
+!/docs/development/
+/docs/development/*
+!/docs/development/ARCHITECTURE.md
+!/docs/development/DEVELOPMENT_STATE.md
+!/docs/development/HANDOFF.md
+!/docs/development/TEST_RESULTS.md
+!/docs/development/DECISIONS.md
+!/router_development/
+/router_development/*
+!/router_development/README.txt
+!/router_development/routing-policy.ts
+!/router_development/test.cjs
+!/router_development/collect_gateway.py
+!/router_development/build/
+/router_development/build/*
+!/router_development/build/routing-policy.js
