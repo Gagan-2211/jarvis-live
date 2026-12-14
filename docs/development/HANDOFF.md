@@ -6,6 +6,8 @@ Per-turn routing is installed and live. The candidate passed the packaged HUD sm
 
 The "Routing continuation" steps below are complete and kept for reference. Open items: native deterministic execution, physical voice test, live Codex usage measurement.
 
+Next: see [Hermes capabilities and the internship agent](HERMES_CAPABILITIES.md). Checkpoint: `refs/checkpoints/jarvis/2026-12-15-internship-agent`.
+
 ## Routing continuation
 
 The routing source checkpoints below are verified with real local Qwen and focused desktop tests. Start from those checkpoints and the results table. The installed package and active gateway still correspond to the stable core deployment.

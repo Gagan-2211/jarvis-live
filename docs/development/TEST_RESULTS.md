@@ -1,5 +1,9 @@
 # Test results
 
+## 2026-12-15 internship agent
+
+`python3 -m unittest test_internship_scan` passed (filter, memory, silent repeat). A live scan of four boards listed six student roles in Germany; the cron job ran once through `hermes cron run` and sent nothing because nothing was new. The desktop notification was not visually confirmed.
+
 ## 2026-12-15 routing deployment
 
 | Check | Result | Evidence |

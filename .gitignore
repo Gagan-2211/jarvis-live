@@ -25,3 +25,6 @@
 !/router_development/build/
 /router_development/build/*
 !/router_development/build/routing-policy.js
+!/research_agent/
+/research_agent/*
+!/research_agent/*.py
