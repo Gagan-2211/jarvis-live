@@ -30,3 +30,11 @@ The last two entries record existing prototype choices. Future changes should re
 | Use the installed Qwen endpoint through a dedicated local gateway branch. | An ordinary Ollama agent override could still invoke auxiliary models or tools. The dedicated path sends only bounded text to loopback and uses the existing transcript pipeline. |
 | Use Codex account windows for the HUD budget decision and pin the approved route. | A known exhausted window stops a HUD send. A fresh low or uncertain reading requires a confirmation for that submission. Hermes's other provider controls and approvals retain their existing scope. |
 | Keep native deterministic tasks and live activation out of this checkpoint. | Delivering native commands safely still needs a persisted execution path. The isolated Qwen smoke and focused source tests preserve a useful checkpoint before the next package build. |
+
+## Internship agent
+
+| Decision | Reason |
+| --- | --- |
+| Run as a no-agent cron job. | No model usage or paid service. |
+| Reuse `~/JARVIS/career`. | Filtering, memory and approval-gated drafts already existed and were tested. |
+| Give the job no apply or contact path. | Applications require the owner. |

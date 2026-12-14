@@ -2,6 +2,8 @@
 
 ## 2026-12-15 routing deployed
 
+Checkpoint: `refs/checkpoints/jarvis/2026-12-15-routing-deployed`.
+
 Per-turn routing is installed and live. The candidate passed the packaged HUD smoke, was copied to `release/linux-unpacked`, and the gateway was restarted through `gateway ensure` (it now runs detached, no longer in a terminal). The previous package is in `backups/routing-preinstall.ZZvhdd/` (`linux-unpacked` is a verified copy, `replaced` the moved original). To roll back, follow "Packaged HUD or configuration" below with that directory, and restart the gateway; the backend change lives in the Hermes working tree (checkpoint `2026-12-14-turn-routing`, parent `5816e79b69`).
 
 The "Routing continuation" steps below are complete and kept for reference. Open items: native deterministic execution, physical voice test, live Codex usage measurement.
@@ -57,6 +59,8 @@ The routing source checkpoints below are verified with real local Qwen and focus
 
 | Scope | Local checkpoint | Expected commit |
 | --- | --- | --- |
+| Routing deployed (root) | `refs/checkpoints/jarvis/2026-12-15-routing-deployed` | `6b92ec8` |
+| Internship agent (root) | `refs/checkpoints/jarvis/2026-12-15-internship-agent` | Resolve this ref in the live root. |
 | Root routing handoff and Qwen smoke | `refs/checkpoints/jarvis/2026-12-14-turn-routing` | Resolve this ref in the live root. |
 | HUD routing source | `refs/checkpoints/jarvis/2026-12-14-turn-routing` in `interfaces/jarvis-hud` | `54406a6d4ccd85fa54060f9e8b4e93ec3c68cd9f` |
 | Hermes routing source | `refs/checkpoints/jarvis/2026-12-14-turn-routing` in `references/hermes-agent` | `24644bd23449b8d0b8029c2cf74509cfc443fff6` |

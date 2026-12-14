@@ -33,3 +33,7 @@ As of 2026-12-14. Paths below are relative to `~/JARVIS_LIVE`.
 - Cloud decisions use the lower of the session and weekly percentages when the sample is valid and at most five minutes old. Zero blocks. Missing, invalid, stale or below-25% usage requires approval for that request.
 
 The packaged integration leaves native deterministic tasks disabled pending an execution and persistence path. The root prototype remains the standalone baseline. Use the HUD port for active UI policy changes and see [development state](DEVELOPMENT_STATE.md) for activation status.
+
+## Internship agent
+
+Hermes cron job `germany-robotics-internships` runs `research_agent/internship_scan.py` without a model. See [capabilities](HERMES_CAPABILITIES.md).

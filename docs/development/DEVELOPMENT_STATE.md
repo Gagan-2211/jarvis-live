@@ -1,5 +1,9 @@
 # Development state
 
+## 2026-12-15 internship agent
+
+Live, daily at 09:00, four company boards, no open-web discovery. Failures and new matches raise a desktop notice.
+
 ## 2026-12-15 routing deployed
 
 Per-turn routing is installed and live; the "not yet deployed" note below is superseded. Architecture and decisions are unchanged by the deployment.

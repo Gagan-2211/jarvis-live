@@ -11,11 +11,25 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
+
+
+def notify(title, body):
+    if command := shutil.which("notify-send"):
+        env = {**os.environ, "DBUS_SESSION_BUS_ADDRESS": os.environ.get(
+            "DBUS_SESSION_BUS_ADDRESS", f"unix:path=/run/user/{os.getuid()}/bus")}
+        body = body.replace("&", "&amp;").replace("<", "&lt;")
+        subprocess.run([command, title, body], env=env, timeout=10, check=False)
+
+
 # shortcut: depends on the owner's other checkout; vendor career/ here if that one moves.
 sys.path.insert(0, str(Path.home() / "JARVIS"))
-from career.job_scanner import matches  # noqa: E402
-from career.workflow import CareerWorkflow  # noqa: E402
-from jarvis_v5.integrated.engine import Store  # noqa: E402
+try:
+    from career.job_scanner import matches
+    from career.workflow import CareerWorkflow
+    from jarvis_v5.integrated.engine import Store
+except Exception as error:  # cron delivery is local, so this notice is the only alert
+    notify("JARVIS internship scan failed", f"{type(error).__name__}: {error}")
+    raise
 
 DATA = Path(__file__).resolve().parents[1] / "hermes_data" / "career"
 STUDENT = ("intern", "internship", "praktikum", "praktikant", "praktikantin", "working student",
@@ -35,14 +49,6 @@ def current(career):
         import json
         rows = db.execute("SELECT id, payload FROM career_jobs WHERE active=1 AND shown=1 ORDER BY first_seen DESC, id")
         return [(i, job) for i, payload in rows if is_student((job := json.loads(payload))["title"])]
-
-
-def notify(title, body):
-    if command := shutil.which("notify-send"):
-        env = {**os.environ, "DBUS_SESSION_BUS_ADDRESS": os.environ.get(
-            "DBUS_SESSION_BUS_ADDRESS", f"unix:path=/run/user/{os.getuid()}/bus")}
-        body = body.replace("&", "&amp;").replace("<", "&lt;")
-        subprocess.run([command, title, body], env=env, timeout=10, check=False)
 
 
 def scan(career):
@@ -77,7 +83,11 @@ def main(argv):
     elif argv[:1] == ["show"] and len(argv) == 2:
         print(career.detail(int(argv[1])))
     else:
-        return scan(career)
+        try:
+            return scan(career)
+        except Exception as error:
+            notify("JARVIS internship scan failed", f"{type(error).__name__}: {error}")
+            raise
     return 0
 
 
