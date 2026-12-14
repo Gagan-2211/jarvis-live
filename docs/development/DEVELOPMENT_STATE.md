@@ -1,5 +1,16 @@
 # Development state
 
+## 2026-12-15 routing deployed
+
+Per-turn routing is installed and live; the "not yet deployed" note below is superseded. Architecture and decisions are unchanged by the deployment.
+
+## 2026-12-14 per-turn routing checkpoint
+
+- The HUD source has `AUTO`, `LOCAL`, `SMART` and `DEEP THINK` controls. Its canonical submit path carries the prepared route on the original admission and preserves it when an acknowledgement is lost. No persistent model, provider or reasoning setting is changed by a routed turn.
+- Local Qwen executes over the loopback Ollama API with bounded text history and no agent tools or provider fallback. An isolated real gateway test proved two turns on one durable conversation, contextual recall, replay deduplication and transcript recovery after reconnect.
+- Codex source routing fixes the configured subscription model for one turn, disables provider fallback and keeps approval controls. The HUD requires confirmation for an unknown or low allowance and blocks known exhaustion. Test coverage uses synthetic usage and a stubbed model resolver. No live Codex generation was used for this milestone.
+- The installed package and live gateway process are still the stable core deployment. Remaining activation work is to build one isolated candidate package, confirm the HUD-to-gateway path with the routing-enabled gateway, and deploy only after that smoke. Native deterministic execution, physical voice testing and live Codex usage measurement are still open.
+
 ## 2026-12-14 stable core implementation
 
 - The packaged launcher pins the installed runtime. Local HUD boot now uses Hermes `gateway ensure` to attach or start. Concurrent clients for a profile share one startup request. The renderer caps automatic local reconnection and offers manual recovery. Explicit restart drains through the gateway's own lifecycle.
@@ -23,4 +34,4 @@
 
 ## Deferred work from the previous continuity baseline
 
-Only resume intelligent routing as a separate milestone. The relevant gateway admission seams are listed in the [handoff](HANDOFF.md). Strict local isolation, per-turn provider selection and quota measurement still need integration evidence before activation.
+The routing checkpoint above supersedes this baseline. See the [handoff](HANDOFF.md) for the remaining activation and verification steps.

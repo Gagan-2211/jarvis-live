@@ -21,3 +21,12 @@ The last two entries record existing prototype choices. Future changes should re
 | Scope speaker permission to the packaged native main frame. | The chosen device is used only by the speech element. Preview guests retain their existing policy and JARVIS never changes the default system sink. |
 | Sample the external GPU command every 15 seconds. | The HUD retains its visual behaviour and frequent lightweight host readings while reducing process launches for GPU telemetry. |
 | Package using the existing runtime, Electron cache and native inputs. | Isolated smoke runs exercise natural gateway ownership and restart without modifying live authentication, model settings, memories, or conversations. |
+
+## Per-turn routing
+
+| Decision | Reason |
+| --- | --- |
+| Bind the choice to the canonical admission and keep its prepared payload on retries. | Conversation identity, model selection and queued recovery stay together. The same logical submission cannot silently change providers. |
+| Use the installed Qwen endpoint through a dedicated local gateway branch. | An ordinary Ollama agent override could still invoke auxiliary models or tools. The dedicated path sends only bounded text to loopback and uses the existing transcript pipeline. |
+| Use Codex account windows for the HUD budget decision and pin the approved route. | A known exhausted window stops a HUD send. A fresh low or uncertain reading requires a confirmation for that submission. Hermes's other provider controls and approvals retain their existing scope. |
+| Keep native deterministic tasks and live activation out of this checkpoint. | Delivering native commands safely still needs a persisted execution path. The isolated Qwen smoke and focused source tests preserve a useful checkpoint before the next package build. |

@@ -1,5 +1,39 @@
 # Agent handoff
 
+## 2026-12-15 routing deployed
+
+Per-turn routing is installed and live. The candidate passed the packaged HUD smoke, was copied to `release/linux-unpacked`, and the gateway was restarted through `gateway ensure` (it now runs detached, no longer in a terminal). The previous package is in `backups/routing-preinstall.ZZvhdd/` (`linux-unpacked` is a verified copy, `replaced` the moved original). To roll back, follow "Packaged HUD or configuration" below with that directory, and restart the gateway; the backend change lives in the Hermes working tree (checkpoint `2026-12-14-turn-routing`, parent `5816e79b69`).
+
+The "Routing continuation" steps below are complete and kept for reference. Open items: native deterministic execution, physical voice test, live Codex usage measurement.
+
+## Routing continuation
+
+The routing source checkpoints below are verified with real local Qwen and focused desktop tests. Start from those checkpoints and the results table. The installed package and active gateway still correspond to the stable core deployment.
+
+1. Use the existing prepared Electron and native inputs for a single Linux candidate. Once built, stage it in the temporary launcher layout described below and point that layout's runtime at the Hermes routing checkpoint. Use the real HUD selector to send two short Local turns in one chat. Check recall, the chosen model label and the recovered transcript. Cancel a Codex confirmation and confirm that no admission was created. Native deterministic execution is deferred. Do not spend a Codex model request solely to repeat the verified quota parser tests.
+2. Before any live activation, make a private package backup, close the HUD normally and restart Hermes through its own lifecycle so it imports the new backend. Preserve the active Hermes home and approval settings. After activation verify the runtime capability `jarvis-local-ollama-v1`, the HUD controls and live-profile readiness. A stable runtime can keep serving ordinary conversations while the isolated candidate is tested.
+3. If gateway or transcript behavior changes, rerun the real Qwen smoke with a new isolated profile. It uses only the existing loopback Ollama service and artificial prompts. Monitor the package and core CPU sensors and stop heavy validation at 90 °C. With the prepared runtime on this host the command is:
+
+   ```bash
+   cd ~/JARVIS_LIVE
+   jarvis_probe=$(mktemp -d /tmp/jarvis-route.XXXXXX)
+   mkdir -m 700 "$jarvis_probe/profile" "$jarvis_probe/workspace"
+   printf '%s\n' '{}' > "$jarvis_probe/profile/config.yaml"
+   ln -s "$PWD/hermes_data/tools" "$jarvis_probe/profile/tools"
+   for jarvis_install in "$PWD"/hermes_data/installs/*; do
+     test -f "$jarvis_install/facts.json" || continue
+     jarvis_state="$jarvis_probe/profile/installs/${jarvis_install##*/}"
+     mkdir -p "$jarvis_state"
+     cp -p "$jarvis_install/facts.json" "$jarvis_state/facts.json"
+     ln -s "$jarvis_install/environments" "$jarvis_state/environments"
+   done
+   jarvis_probe_script="$PWD/router_development/smoke_gateway.py"
+   jarvis_python="$PWD/hermes_data/tools/python-3.14.9+20261021-linux-x64/bin/python3"
+   cd references/hermes-agent
+   HERMES_HOME="$jarvis_probe/profile" HERMES_DISABLE_LAZY_INSTALLS=1 \
+     "$jarvis_python" -c 'import hermes_bootstrap, runpy, sys; runpy.run_path(sys.argv[1], run_name="__main__")' "$jarvis_probe_script"
+   ```
+
 ## Resume here
 
 1. Open `~/JARVIS_LIVE` as the working directory in Codex or Claude Code. Read [development state](DEVELOPMENT_STATE.md) and [test results](TEST_RESULTS.md). Use the [architecture map](ARCHITECTURE.md) to jump directly to the component in scope.
@@ -15,12 +49,15 @@
 
 3. Use the existing package with `~/JARVIS_LIVE/launch_jarvis_hud.sh`. Read [test results](TEST_RESULTS.md) for outstanding smoke checks before rebuilding. For lifecycle changes, start at `apps/desktop/electron/main.ts` and `local-gateway.ts` in the HUD checkout. Hermes `hermes_cli/gateway_runtime.py` owns discovery, stale state and process arbitration.
 4. Isolate cold-start, crash and stale-state tests from the live profile. In a temporary launcher layout, supply an empty `hermes_data/config.yaml`, the existing tools, and a copy of the active install's `facts.json` with an `environments` symlink to its prepared dependencies. The Hermes shim needs this metadata even when the profile has no provider credentials. Use separate Electron state. Only stop a process after verifying its temporary `HERMES_HOME` and gateway identity. Monitor CPU package and core sensors and stop heavy validation at 90 °C.
-5. When a separate routing milestone is authorised, use `interfaces/jarvis-hud/apps/desktop/src/api/canonical-protocol.ts` and `references/hermes-agent/gateway/session_controls.py` for submission and dispatch. Read `gateway/session_cli_turn.py` and `gateway/run_turn_prepare.py` in the reference checkout to trace `model_override`. `session.account_usage` is registered in `gateway/session_controls.py`. Start from the existing policy in `router_development/`.
+5. For routing changes, start at `apps/desktop/src/app/jarvis/turn-routing.ts` and `jarvis-surface.tsx` in the HUD checkout. `apps/desktop/src/app/session/hooks/use-prompt-actions/submit.ts` records the immutable prepared payload. In the Hermes checkout use `gateway/session_cli_turn.py` for the one-turn route and `gateway/session_jarvis_local.py` for bounded local inference. `session.account_usage` is registered in `gateway/session_controls.py`.
 
 ## Git checkpoints
 
 | Scope | Local checkpoint | Expected commit |
 | --- | --- | --- |
+| Root routing handoff and Qwen smoke | `refs/checkpoints/jarvis/2026-12-14-turn-routing` | Resolve this ref in the live root. |
+| HUD routing source | `refs/checkpoints/jarvis/2026-12-14-turn-routing` in `interfaces/jarvis-hud` | `54406a6d4ccd85fa54060f9e8b4e93ec3c68cd9f` |
+| Hermes routing source | `refs/checkpoints/jarvis/2026-12-14-turn-routing` in `references/hermes-agent` | `24644bd23449b8d0b8029c2cf74509cfc443fff6` |
 | Root launchers and router before adding the continuity files | `refs/checkpoints/jarvis/2026-12-14-root-baseline` | `577f9fd25fb52693136bc3f8716388f521e327ca` |
 | Root continuity documentation milestone | `refs/checkpoints/jarvis/2026-12-14-continuity` | Resolve this ref in the live root. |
 | Root stable core launcher and documentation | `refs/checkpoints/jarvis/2026-12-14-stable-core` in the live root | Resolve this ref in the live root. |
@@ -31,6 +68,8 @@
 Resolve refs with `git rev-parse --verify <ref>` from their own checkout. The root branch is `codex/development-continuity`. The custom refs and both root commits are local. Git records source and documentation. Packaged binaries and profile state require separate backups.
 
 ## Rollback
+
+- **Routing source.** Keep the routing refs until replaced by a new checkpoint. The HUD parent is `c2b742b7c8`; the Hermes parent is `5816e79b69`. Inspect `git show refs/checkpoints/jarvis/2026-12-14-turn-routing` in each nested checkout before selectively restoring changed paths from its parent. Move files added by the checkpoint into a private backup if backing out the work. Neither nested HEAD or index was moved by creating these refs. The stable installed package remains available at its existing launcher path.
 
 - **Committed root milestone.** From the live root, check `git status --short` and review `git show <milestone-commit>`. Save any overlapping edits, then run `git revert <milestone-commit>` to reverse that commit while keeping history. To recover a root launcher or router file, preview `git show <checkpoint>:<path>` and restore only that path with `git restore --source <checkpoint> --worktree -- <path>` after saving newer edits.
 - **HUD source.** List the preserved paths with `git -C interfaces/jarvis-hud show --name-status --oneline refs/checkpoints/jarvis/2026-12-14-hud`. Review and checkpoint any newer work first. Restore selected paths from the HUD checkpoint with `git -C interfaces/jarvis-hud restore --source refs/checkpoints/jarvis/2026-12-14-hud --worktree -- <paths>`. Preview any path with `git -C interfaces/jarvis-hud show refs/checkpoints/jarvis/2026-12-14-hud:<path>`. The HUD checkpoint includes the original untracked JARVIS source files.

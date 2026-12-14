@@ -21,6 +21,7 @@
 !/router_development/routing-policy.ts
 !/router_development/test.cjs
 !/router_development/collect_gateway.py
+!/router_development/smoke_gateway.py
 !/router_development/build/
 /router_development/build/*
 !/router_development/build/routing-policy.js

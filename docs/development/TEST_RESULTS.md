@@ -1,5 +1,38 @@
 # Test results
 
+## 2026-12-15 routing deployment
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Packaged HUD smoke, isolated profile | Pass | Two LOCAL turns recalled a codeword in one chat. SMART asked for confirmation, cancel kept the draft and admitted nothing. Limited to two physical cores, peak 89 °C. |
+| Gateway regression, 18 files | Pass | Local route, model override, one-turn publish, admission, setup stop, session commands and neighbours. Run in batches because of thermal stops; not the full suite. |
+| Live deployment | Pass | Gateway advertises `jarvis-local-ollama-v1`. One live Qwen turn and one default `gpt-6.2-sol` turn completed (two chats titled "Deploy check ..."). |
+
+## 2026-12-14 per-turn routing checkpoint
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Desktop typecheck | Pass | Renderer, Electron, E2E and builder typechecks exited 0 after the routing changes. |
+| HUD and routing policy | Pass | Seven tests. The HUD exposes four modes, and the policy pins each turn, gates unknown, low and stale readings, and blocks exhausted allowance. Foreign-provider, incomplete and inconsistent usage rows were rejected. |
+| Desktop prepared admission retry | Pass | The focused submission-destination case retried the same submission ID with a different requested override. The wire payload retained its original local route. A different composer issued a distinct submission. |
+| Hermes local and model override | Pass | Five tests. The local adapter bypasses the agent and proxy, admits only the fixed route, carries bounded text history, and refuses an HTTP redirect. The guarded Codex route rejects a different resolved model or alias endpoint. |
+| Actual Qwen over a temporary canonical gateway | Pass | Two `qwen2.5:3b` turns recalled a synthetic codeword in the same conversation. Replaying a submission ID did not add another turn. A new gateway connection read two turns from the durable transcript. Timings were 5.8 s and 0.4 s at an 88 °C CPU peak. Ollama reported about 2.0 GiB of VRAM in use for the model. |
+| Linux routing candidate package | Pass | The first attempt reached the 90 °C cutoff after Vite finished. Reused the complete staged renderer, finished the Electron bundle and packaged it from prepared inputs. The continuation took 13.90 s and peaked at 86 °C. |
+
+The first live probe used the wrong canonical creation label and then an unsupported empty wire attachment list. The successful probe used `gui` and omitted the attachment field for text-only turns. No live Codex generation, reset or purchase was exercised.
+
+```bash
+cd ~/JARVIS_LIVE/interfaces/jarvis-hud/apps/desktop
+node scripts/typecheck.mjs
+./node_modules/.bin/vitest run --project ui-node --maxWorkers=1 src/app/jarvis/turn-routing.test.ts
+./node_modules/.bin/vitest run --project ui --maxWorkers=1 src/app/jarvis/JarvisHud.test.tsx
+./node_modules/.bin/vitest run --project ui --maxWorkers=1 src/app/session/hooks/use-prompt-actions/submission-destination.test.tsx -t 'separate mounted composers'
+cd ~/JARVIS_LIVE/references/hermes-agent
+scripts/run_tests.sh tests/gateway/test_session_jarvis_local.py tests/gateway/test_session_model_override_routing.py -q
+```
+
+Run the gateway tests with the existing prepared `HERMES_PYTHON`. The [handoff](HANDOFF.md) has the exact isolated Qwen smoke command. Grouped desktop runs hit the thermal limit and stopped. The listed focused runs passed separately.
+
 ## 2026-12-14 stable core
 
 The focused desktop run used the installed Node 26.12.1 and Vitest 4.1.12. It passed typecheck and all 108 tests across 12 files, including audio routing, unavailable-device handling, startup single flight, CLI cancellation, HUD, telemetry, and gateway and wake recovery contracts.
