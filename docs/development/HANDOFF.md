@@ -1,5 +1,79 @@
 # Agent handoff
 
+## 2026-12-15 Step A approved after the live test
+
+The owner tested Step A live in the HUD and approved it. Results are in [TEST_RESULTS.md](TEST_RESULTS.md). This supersedes every "Step A is not approved", "do not commit" and "pending" line below. Step B has not been started.
+
+Commit state: check `git log` and `git status` in the root, `references/hermes-agent` and `interfaces/jarvis-hud`. No push.
+
+## 2026-12-15 02:35 Step A code installed for a live test
+
+With the owner's permission the HUD was rebuilt and reinstalled and the gateway restarted (supersedes the "no restarts" line below). The installed package now contains the preview approval code, and the gateway (PID 105998) started after the last source edit. No commit, no sudo. Step A is still not approved. Previous package: `backups/stepA-preinstall.g7RlkA/` (same rollback procedure as below). The new package got no packaged smoke beyond reaching renderer-ready.
+
+Live test (deny a click, deny a type with submit, password masking) against a local page on `127.0.0.1:8765`: done, see the section above.
+
+## Stop point, 2026-12-15 02:25 (read this first)
+
+**Step A is NOT approved.** Do not commit or checkpoint it, and do not start Step B. The owner asked for work to stop: no new changes and no restarts.
+
+This section was written from git state, file times and the existing notes. No tests were run and nothing was restarted to write it.
+
+### Finished (committed, root `90468b2`)
+
+- Per-turn routing deployed; one live Qwen turn and one live default GPT turn completed.
+- Daily 09:00 internship cron job `germany-robotics-internships`, four company boards.
+
+### Half-done (uncommitted)
+
+- **Step A, browser action approvals.** Described as ready for review in the section below. Root docs, Hermes and HUD changes are all uncommitted.
+- **Changes newer than the Step A notes.** HUD files under `apps/desktop` (preview-act, preview channels, `preload.ts`, server requests, `gateway-contract.*`, two new tests) were modified 02:04-02:12, after this file was last written (01:55). `tools/drive_preview_tool.py` in Hermes was modified at 02:03. The docs do not describe these edits and no result for them is recorded. Their state (complete or not) is unknown.
+- The running gateway (PID 95980) started at 01:54, before the 02:03 edit, so it may not run the latest preview code. The installed HUD package predates the 02:04-02:12 edits, so it does not contain them.
+
+### Tests
+
+| Item | Status |
+| --- | --- |
+| Routing: packaged HUD smoke, 18 gateway files, live Qwen and GPT turns | Passed (before the Step A edits). Not rerun since those edits |
+| Internship agent: unit test, live scan, gateway cron run with a match | Passed. Desktop notification not seen on screen |
+| Step A: 26 Hermes tests, 2 HUD Vitest checks, gateway type and click denial, live restart in manual mode | Recorded as passed in [test results](TEST_RESULTS.md) by the Step A author; not rerun for this note |
+| Anything covering the 02:03-02:12 edits, including the two new HUD test files | No recorded run |
+| HUD typecheck, package build and packaged smoke for Step A; full Hermes suite; physical voice; live Codex usage | Not run, or no record |
+
+### Where the remaining Step A gap stands (02:28)
+
+Codex is out of quota. No code was changed and no test was run for this entry. Read, not executed:
+
+| Requirement | In the code | Tests present, no recorded run |
+| --- | --- | --- |
+| Unidentified page or element: the prompt says so and the action stays blocked | `tools/drive_preview_tool.py` returns "Page could not be identified" / "Target element could not be identified" as a tool error before any approval is requested, so no approval prompt appears | `test_unidentified_preview_fails_closed_before_approval` in Hermes; "refuses an unidentifiable control" in `approval-in-page.test.ts` |
+| Approval not reusable after the page or target changes | `act-in-page.ts` `approved_input` deletes the grant on first use and rechecks document, root, expiry, intent and element state | `approval-in-page.test.ts`: other document, swapped node, changed title, URL, label, sensitivity or form destination, expired handle |
+
+Owner decision, 2026-12-15: blocking with an error that says the target could not be identified is enough; no approval prompt is needed in that case.
+
+To finish: run `approval-in-page.test.ts` and the neighbouring `preview-act` tests, the HUD typecheck, and the Hermes tests listed in [test results](TEST_RESULTS.md) (add `HERMES_DISABLE_LAZY_INSTALLS=1`; stop at 90 °C). No gateway restart, app reinstall or commit.
+
+### Test run after the note above (no code changes)
+
+| Check | Result |
+| --- | --- |
+| Hermes: preview approval, preview tool, computer-use isolation, gateway approval projection | 40 passed, 0 failed |
+| HUD `src/lib/preview-act` (4 files, includes unidentified-control and changed page/target cases) | 137 passed |
+| HUD `server-requests.test.ts` | 50 passed |
+| HUD `approval.test.tsx` | 41 passed |
+| HUD typecheck (`node scripts/typecheck.mjs`) | Passed |
+
+Peak 87 C. Not run: package build, packaged smoke, gateway restart, a live preview click with the current code, full test suites. The running gateway and installed app may still lack the 02:03-02:12 edits. Step A is still not approved.
+
+### Next step
+
+Owner reviews Step A. First account for the 02:03-02:12 edits: check that no other session is still writing, read their diff, then run their tests and the HUD typecheck. Do that only when the owner says to resume.
+
+## 2026-12-15 browser action approvals
+
+Step A is ready for owner review. The live profile uses manual approvals and retains the existing real-browser profile setting. The two background input grants were removed after a private config backup. In the Hermes working tree, `drive_preview` requires a fresh one-time approval for click, type and press. The [test results](TEST_RESULTS.md) record the background typing and preview click denials.
+
+The root documentation and Hermes source changes are uncommitted. The current root base is `90468b2`, and the Hermes base is `5816e79b69` with pre-existing routing work in its working tree. Owner approval is the next step before recording checkpoints or starting Step B.
+
 ## 2026-12-15 routing deployed
 
 Checkpoint: `refs/checkpoints/jarvis/2026-12-15-routing-deployed`.

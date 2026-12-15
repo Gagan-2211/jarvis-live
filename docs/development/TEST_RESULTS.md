@@ -1,5 +1,33 @@
 # Test results
 
+## 2026-12-15 Step A live test (installed HUD, SMART route)
+
+Owner-run against a local test page on `127.0.0.1:8765`. The owner approved Step A afterwards.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Deny a `drive_preview` click | Blocked | Tool returned "BLOCKED: Action denied by user"; no click event reached the page server. |
+| Deny a type with submit (`hello`, Note) | Blocked | Same tool error; no input or submit event. |
+| Deny a password type (fake value) | Blocked | Same tool error; no input event. |
+| Password shown as `[hidden]` in the prompt | Pass | Owner observation only; prompts are not logged. |
+
+The model did not retry or use another tool after any denial. Page events logged before the first agent click request were not made by agent tool calls.
+
+Limits: masking covers the approval prompt only. The value was typed into chat, so it is in the local chat history and was sent to the model. Not tested live: allowing an action, key press, reuse after the page changes, unidentified target.
+
+## 2026-12-15 browser action approvals
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Profile configuration | Pass | A byte-verified private backup preceded the edit. The YAML comparison found manual mode and removal of the two persistent background grants. The browser profile setting matched the backup. |
+| Hermes approval and preview tests | Pass | 26 tests passed across the new preview approval regression, existing preview dispatch, computer-use approval isolation and gateway approval projection. The new tests confirmed one-time grants and blocked renderer dispatch on denial. |
+| Gateway background type | Pass | A native viewer subscribed to an isolated real gateway and received an approval request for a background type. Its Deny response settled the prompt and the tool returned a denial. The input fixture used no physical device. |
+| Gateway preview click | Pass | The initial test reproduced renderer dispatch without approval. The fixed gateway offered only one-time approval and denial, rejected a persistent approval choice and blocked the click before the renderer request. Both gateway tests used a scripted loopback model endpoint. |
+| HUD approval choices | Pass | Two Vitest checks confirmed how the HUD renders approval choices supplied by the gateway and hides the persistent choice when disallowed. |
+| Live gateway restart | Pass | The detached restart replaced the gateway owner. The replacement reached ready state and reported manual approval mode through `session.info`. |
+
+From the Hermes checkout, run `scripts/run_tests.sh -j 1 --file-retries 0 tests/tools/test_drive_preview_approval.py tests/tools/test_drive_preview_tool.py tests/tools/test_computer_use_approval_isolation.py tests/gateway/test_authority_approval_projection.py` with `HERMES_DISABLE_LAZY_INSTALLS=1` and `HERMES_PYTHON` set to the existing test interpreter. The live gateway lifecycle command is `hermes --profile default gateway restart --detach` followed by `hermes --profile default gateway ensure --json`.
+
 ## 2026-12-15 internship agent
 
 `python3 -m unittest test_internship_scan` passed (filter, memory, silent repeat). A live scan of four boards listed six student roles in Germany; the cron job ran once through `hermes cron run` and sent nothing because nothing was new. The desktop notification was not visually confirmed.

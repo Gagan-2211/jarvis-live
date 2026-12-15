@@ -12,6 +12,10 @@ As of 2026-12-14. Paths below are relative to `~/JARVIS_LIVE`.
 | Turn routing | `apps/desktop/src/app/jarvis/routing-policy.ts` in the HUD checkout and `references/hermes-agent/gateway/session_jarvis_local.py` | The HUD port of the standalone policy prepares a per-admission model override. The gateway dispatches local text to Ollama and preserves the conversation through its normal transcript pipeline. The stable installed package predates these source changes. |
 | Local state and backups | `hermes_data/`, `interfaces/jarvis-desktop-state/`, `backups/` | Profile, sessions, application state and historical backup files. The top-level Git allowlist excludes these directories and both nested repositories. |
 
+## Browser input approvals
+
+`computer_use` uses the shared approval gate. The live profile requires manual approval and omits the former persistent background click and type grants. The Hermes `drive_preview` tool uses the gateway's approval queue for click, type and key press before sending an action to the preview renderer. Its available choices are one-time approval and denial. The prompt describes the action and target without including the typed text.
+
 ## Gateway lifecycle
 
 - Electron uses one desktop instance per user-data directory. `electron/main.ts` coalesces concurrent Hermes `gateway ensure` calls for the same profile through `electron/local-gateway.ts`. Normal boot and explicit restart skip default-plugin installation preflight.

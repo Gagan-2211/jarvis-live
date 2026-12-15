@@ -1,5 +1,9 @@
 # Decisions
 
+## 2026-12-15 browser action approvals
+
+Keep the configured browser profile so the user retains their browser logins across gateway restarts. Use manual approval for desktop input under the live profile and require a fresh human decision for each preview click, type or key press. Preview approvals cover one action and omit the typed text from the prompt.
+
 ## 2026-12-14
 
 | Decision | Reason |

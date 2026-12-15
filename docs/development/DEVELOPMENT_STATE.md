@@ -1,5 +1,9 @@
 # Development state
 
+## 2026-12-15 browser action approvals
+
+Step A applied manual approval mode, removed the persistent background click and type grants and preserved the configured real browser profile. Hermes preview click, type and press each require one-time consent. Gateway tests exercised denial for background type and preview click on a loopback fixture. Owner review is pending.
+
 ## 2026-12-15 internship agent
 
 Live, daily at 09:00, four company boards, no open-web discovery. Failures and new matches raise a desktop notice.
