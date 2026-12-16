@@ -10,6 +10,26 @@
 | Live `career.db` SHA-256 before and after | Unchanged (`2c65ee4f640c55cb...`) |
 | CV evidence lines against the resume text | 32 of 32 verbatim |
 
+### Re-run after the owner's answers
+
+| Check | Result |
+|---|---|
+| `python3 -m unittest test_cv_match test_internship_scan` | 40 passed (six new tests) |
+| Matcher on the same database copy | 141 roles: 129 blocked, 12 unblocked, 4 unscored, none at 85 or above |
+| CV evidence lines against the resume text | 34 of 34 verbatim |
+| Live `career.db` | Not opened by this re-run; its hash differs from the earlier one and its modification time is 09:00, the daily scan |
+
+Score changes (old to new; only #54 changed band, hide to list, and it is blocked):
+
+| Reason | Roles |
+|---|---|
+| CAD tools now `met` | #38 28-33, #40 40-52, #54 48-62, #80 17-22, #88 0-25, #94 24-32, #96 17-27, #100 18-27, #109 0-4, #111 15-20, #117 25-32, #120 19-25, #121 19-25; #102 18-22 (`partly`, other skills missing) |
+| Motion planning `partly` | #17 36-44, #76 40-42, #87 56-59 |
+| Git `partly` | #82 25-27 |
+| Resume grade counts | #101 60-68, #134 34-39 |
+
+#67 kept its score: Git went from `missing` to `partly` and SolidWorks Electrical from `partly` to `missing`. No stored ad has a thesis title, so allowing thesis roles changed nothing. Unchanged among those asked about: #35 (78, list), #136 (77, list).
+
 Fixtures are synthetic. The model judge ran only against a mock; no model judged real data. Requirement verdicts were read by eye for ads #35, #87, #101 and #136 only. Blocker decisions were spot-checked against the ad text for the accepted-role-type rows, not for all 141. Peak CPU temperature 89 C, under the 90 C stop; later runs used two cores.
 
 Not tested: real model judge, other companies' ad layouts, a real alert or draft (no role reached 85).

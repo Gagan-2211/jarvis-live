@@ -480,6 +480,52 @@ class RealAdRegressionTest(unittest.TestCase):
         result = self.verdict("Robot Projects: Experience where your software controlled a physical robot.")
         self.assertEqual((result.verdict, result.missing), ("missing", ("physical robot hardware",)))
 
+    def judged(self, requirement, lines, **profile):
+        cv = {"lines": [{"id": str(n), "section": s, "text": x} for n, (s, x) in enumerate(lines)],
+              "profile": profile}
+        return KeywordJudge().judge([requirement], cv)[0]
+
+    def test_owner_met_skills_make_listed_cad_tools_met(self):
+        tools = [("skills", "SolidWorks, Creo")]
+        met = {"met_skills": ["CAD", "SolidWorks", "Creo"]}
+        for requirement in ("Excellent CAD skills.", "Proficiency with CAD tools like SolidWorks or Creo."):
+            self.assertEqual(self.judged(requirement, tools, **met).verdict, "met")
+            self.assertEqual(self.judged(requirement, tools).verdict, "partly")
+        for other in ("Confident use of E-CAD tools.", "Experience with SolidWorks Electrical."):
+            self.assertEqual(self.judged(other, tools, **met).verdict, "missing", other)
+
+    def test_confirmed_but_unevidenced_skills_stay_partly(self):
+        listed = [("skills", "ROS 1/2, C/C++")]
+        for requirement in ("Experience with C++.", "Experience with ROS 1."):
+            self.assertEqual(self.judged(requirement, listed, met_skills=["CAD"]).verdict, "partly")
+
+    def test_resume_grade_counts_down_to_the_strong_cutoff(self):
+        lines = [("education", "Current grade: 2.9"), ("education", "Grade: 2.2")]
+        grades = {"current_grade": 2.9, "previous_grade": 2.2, "strong_grade_cutoff": 2.0}
+        result = self.judged("A GPA of 2.0 or better.", lines, **grades)
+        self.assertEqual((result.verdict, result.line), ("met", "1"))
+        self.assertEqual(self.judged("A GPA of 1.5 or better.", lines, **grades).verdict, "missing")
+        self.assertEqual(self.judged("A GPA of 2.0 or better.", lines, current_grade=2.9).verdict, "missing")
+
+    def test_moveit_and_inverse_kinematics_give_motion_planning_partly(self):
+        lines = [("projects", "Developed control logic using inverse kinematics.")]
+        self.assertEqual(self.judged("Basic understanding of motion planning.", lines).verdict, "partly")
+        self.assertEqual(self.judged("Motion planning.", [("skills", "MoveIt")]).verdict, "partly")
+
+    def test_github_link_gives_git_partly_but_no_ci_credit(self):
+        link = [("links", "github.com/example")]
+        self.assertEqual(self.judged("Experience using Git.", link).verdict, "partly")
+        self.assertEqual(self.judged("Experience with GitHub Actions or GitLab CI.", link).verdict, "missing")
+
+    def test_thesis_titles_allowed_when_accepted_and_still_checked(self):
+        profile = {**CV["profile"], "role_types": ["internship", "thesis"]}
+        for title in ("Master Thesis Robotics", "Masterthesis (m/w/d)", "Masterarbeit"):
+            checks = blockers(ad("German C1 required.", title=title), profile, TODAY)
+            self.assertEqual((checks["role_type"][0], checks["german"][0]), ("ok", "blocked"), title)
+        late = blockers(ad("Start date: 1 March 2026.", title="Master Thesis"), profile, TODAY)
+        self.assertEqual((late["role_type"][0], late["start"][0]), ("ok", "blocked"))
+        self.assertEqual(blockers(ad("", title="Master Thesis"), CV["profile"], TODAY)["role_type"][0], "confirm")
+
     def test_availability_length(self):
         self.assertEqual(self.verdict("Availability for a full-time internship of at least 6 months").line, "avail-1")
         self.assertEqual(self.verdict("Availability for at least 12 months").verdict, "missing")

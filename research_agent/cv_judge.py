@@ -22,15 +22,15 @@ SKILLS = {
     "ROS 2": r"ROS[- ]?2|rclpy|rclcpp|ros2_control",
     "ROS": r"ROS(?:[- ]?1)?(?![- ]?2)",
     "Linux": r"Linux|Ubuntu",
-    "Git": r"Git|GitHub|GitLab",
+    "Git": r"Git|GitHub(?![ -]Actions)|GitLab(?![ -]CI)",
     "CMake": r"CMake",
     "Docker": r"Docker",
     "Kubernetes": r"Kubernetes|K8s",
     "SQL": r"SQL|SQLite|PostgreSQL|MySQL",
     "React": r"React(?:\.js)?",
     "FastAPI": r"FastAPI",
-    "CAD": r"CAD|computer.aided design",
-    "SolidWorks": r"Solid\s*Works",
+    "CAD": r"(?<!\bE-)CAD|computer.aided design",
+    "SolidWorks": r"Solid\s*Works(?![ -]*Electrical)",
     "Creo": r"Creo(?: Parametric)?|Pro/ENGINEER",
     "AutoCAD": r"AutoCAD",
     "Abaqus": r"Abaqus",
@@ -74,8 +74,14 @@ EVIDENCE = {
         "computer vision": r"OpenCV|YOLO|CNNs?",
         "perception": r"OpenCV|YOLO|camera|LaserScan",
         "robot simulation": r"Gazebo|Webots|MuJoCo|Isaac Sim|PyBullet",
+        "CAD": r"SolidWorks(?![ -]*Electrical)|Creo(?: Parametric)?",
         "robotics projects": r"ROS[- ]?2|Gazebo|MoveIt|TurtleBot3?|robot[- ]arm",
     }.items()
+}
+# Related evidence that supports a skill only partly, never fully.
+WEAK_EVIDENCE = {
+    "motion planning": re.compile(r"(?<!\w)(?:MoveIt|inverse kinematics)(?!\w)", re.I),
+    "Git": re.compile(r"(?<!\w)github\.com/", re.I),
 }
 SIBLINGS = (
     {"PyTorch", "TensorFlow", "JAX"},
@@ -366,6 +372,21 @@ def _education(text, lines, profile):
     return Judgement("missing", missing=(label,))
 
 
+def _grade(threshold, lines, profile):
+    """Judge a grade cut-off (German scale, lower is better) against the resume grades."""
+    grades = [float(value) for value in (profile.get("current_grade"), profile.get("previous_grade"))
+              if value is not None]
+    education = [line for line in lines if line["section"] == "education"]
+    stated = [(float((found[1] or found[2]).replace(",", ".")), line["id"])
+              for line in education if (found := GRADE.search(line["text"]))]
+    cutoff = profile.get("strong_grade_cutoff")
+    # The owner may count a strong resume grade for any cut-off no stricter than this one.
+    meets = bool(grades) and (min(grades) <= threshold or cutoff is not None and threshold >= cutoff)
+    if not education or not meets:
+        return Judgement("missing", missing=("GPA",))
+    return Judgement("met", min(stated)[1] if stated else education[0]["id"])
+
+
 class KeywordJudge:
     def judge(self, requirements, cv):
         return [self._judge(requirement, cv) for requirement in requirements]
@@ -410,14 +431,7 @@ class KeywordJudge:
             checks.append(_education(text, lines, profile))
         grade = GRADE.search(text)
         if grade:
-            current = profile.get("current_grade")
-            threshold = float((grade[1] or grade[2]).replace(",", "."))
-            line = next((line for line in lines if line["section"] == "education"
-                         and GRADE.search(line["text"])), None)
-            if line is None:
-                line = next((line for line in lines if line["section"] == "education"), None)
-            checks.append(Judgement("met", line["id"]) if line and current is not None
-                          and float(current) <= threshold else Judgement("missing", missing=("GPA",)))
+            checks.append(_grade(float((grade[1] or grade[2]).replace(",", ".")), lines, profile))
 
         skill_text = text
         if education:
@@ -434,7 +448,7 @@ class KeywordJudge:
             # "Robot projects" on a simulator must not earn credit towards a real-robot requirement.
             if wants_hardware:
                 labels = tuple(label for label in labels if label != "robotics projects")
-            results = [self._skill(label, skill_text, lines) for label in labels]
+            results = [self._skill(label, skill_text, lines, profile) for label in labels]
             if alternatives:
                 best = max(results, key=lambda result: ("missing", "partly", "met").index(result.verdict))
                 checks.extend(results if best.verdict == "missing" else [best])
@@ -454,14 +468,23 @@ class KeywordJudge:
         return Judgement("missing", missing=missing + partial)
 
     @staticmethod
-    def _skill(label, text, lines):
+    def _skill(label, text, lines, profile):
         primary = [line for line in lines if line["section"] in EVIDENCE_SECTIONS | {"skills"}
                    and _supports_skill(line, label)]
         strong = next((line for line in primary if line["section"] in EVIDENCE_SECTIONS), None)
         if strong:
             return Judgement("met", strong["id"])
         if primary:
+            # The owner can confirm that a listed skill counts in full.
+            if label in profile.get("met_skills", ()):
+                return Judgement("met", primary[0]["id"])
             return Judgement("partly", primary[0]["id"], partial=(label,))
+        if label in WEAK_EVIDENCE:
+            line = next((line for line in lines
+                         if line["section"] in EVIDENCE_SECTIONS | {"skills", "links"}
+                         and WEAK_EVIDENCE[label].search(line["text"])), None)
+            if line:
+                return Judgement("partly", line["id"], partial=(label,))
         if COMPARABLE.search(text):
             siblings = next((family - {label} for family in SIBLINGS if label in family), ())
             for line in lines:

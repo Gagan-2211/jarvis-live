@@ -101,9 +101,11 @@ OPTIONAL_DETAIL = re.compile(
 
 INTERNSHIP = re.compile(r"\b(?:interns?|internships?|Praktikum|Praktikant(?:in|en|innen)?|Praktika)\b", re.I)
 WORKING_STUDENT = re.compile(r"\b(?:working[ -]student|Werkstudent(?:in|en|innen)?)\b", re.I)
-CONFIRM_ROLE = re.compile(
-    r"\b(?:thesis|Masterarbeit|Bachelorarbeit|Abschlussarbeit|student[ -]assistant|"
-    r"Hiwi(?:s)?|studentische Hilfskraft|wissenschaftliche Hilfskraft)\b", re.I
+THESIS = re.compile(
+    r"\b(?:(?:Master|Bachelor)?[- ]?thesis|(?:Master|Bachelor|Abschluss)arbeit(?:en)?)\b", re.I
+)
+ASSISTANT = re.compile(
+    r"\b(?:student[ -]assistant|Hiwi(?:s)?|studentische Hilfskraft|wissenschaftliche Hilfskraft)\b", re.I
 )
 GERMAN_LOCATION = re.compile(
     r"\b(?:Germany|Deutschland|Berlin|Hamburg|München|Muenchen|Munich|Stuttgart|Frankfurt"
@@ -363,7 +365,10 @@ def blockers(ad, profile, today, must=None, nice=None):
     role_types = {name for name, pattern in (("internship", INTERNSHIP), ("working_student", WORKING_STUDENT))
                   if pattern.search(title)}
     allowed = role_types & set(profile.get("role_types", []))
-    if CONFIRM_ROLE.search(title):
+    thesis = bool(THESIS.search(title))
+    if thesis and "thesis" in profile.get("role_types", []):
+        role = ("ok", "Accepted role type: thesis")
+    elif thesis or ASSISTANT.search(title):
         role = ("confirm", "Thesis or student assistant role")
     elif allowed:
         role = ("ok", "Accepted role type: " + ", ".join(sorted(allowed)))
