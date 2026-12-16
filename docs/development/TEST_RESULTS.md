@@ -26,7 +26,8 @@ Score changes (old to new; only #54 changed band, hide to list, and it is blocke
 | CAD tools now `met` | #38 28-33, #40 40-52, #54 48-62, #80 17-22, #88 0-25, #94 24-32, #96 17-27, #100 18-27, #109 0-4, #111 15-20, #117 25-32, #120 19-25, #121 19-25; #102 18-22 (`partly`, other skills missing) |
 | Motion planning `partly` | #17 36-44, #76 40-42, #87 56-59 |
 | Git `partly` | #82 25-27 |
-| Resume grade counts | #101 60-68, #134 34-39 |
+
+Grade cut-offs are compared by number (owner's choice after first seeing #101 at 68 and #134 at 39), so both are back at 60 and 34: 18 roles differ from the first run.
 
 #67 kept its score: Git went from `missing` to `partly` and SolidWorks Electrical from `partly` to `missing`. No stored ad has a thesis title, so allowing thesis roles changed nothing. Unchanged among those asked about: #35 (78, list), #136 (77, list).
 

@@ -499,13 +499,12 @@ class RealAdRegressionTest(unittest.TestCase):
         for requirement in ("Experience with C++.", "Experience with ROS 1."):
             self.assertEqual(self.judged(requirement, listed, met_skills=["CAD"]).verdict, "partly")
 
-    def test_resume_grade_counts_down_to_the_strong_cutoff(self):
+    def test_best_resume_grade_is_compared_by_number(self):
         lines = [("education", "Current grade: 2.9"), ("education", "Grade: 2.2")]
-        grades = {"current_grade": 2.9, "previous_grade": 2.2, "strong_grade_cutoff": 2.0}
-        result = self.judged("A GPA of 2.0 or better.", lines, **grades)
+        grades = {"current_grade": 2.9, "previous_grade": 2.2}
+        result = self.judged("A GPA of 2.5 or better.", lines, **grades)
         self.assertEqual((result.verdict, result.line), ("met", "1"))
-        self.assertEqual(self.judged("A GPA of 1.5 or better.", lines, **grades).verdict, "missing")
-        self.assertEqual(self.judged("A GPA of 2.0 or better.", lines, current_grade=2.9).verdict, "missing")
+        self.assertEqual(self.judged("A GPA of 2.1 or better.", lines, **grades).verdict, "missing")
 
     def test_moveit_and_inverse_kinematics_give_motion_planning_partly(self):
         lines = [("projects", "Developed control logic using inverse kinematics.")]

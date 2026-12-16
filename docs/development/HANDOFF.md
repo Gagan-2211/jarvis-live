@@ -8,11 +8,11 @@ Built in `research_agent/`: `cv_match.py` (requirement split, blockers, score, b
 
 Private, ignored by Git, in `hermes_data/career/step4/`: `cv_facts.json` (verbatim resume lines and the owner's answers), `build_cv_facts.py`, `career.copy.db`, `out/scores.csv`, `out/judgements.csv` (every requirement with its verdict and resume line), `out/missing_skills.csv`, `out/alerts.txt`, `out/drafts/`. `out_v1/` is the run before the owner's answers.
 
-Result on 141 stored ads after the owner's answers: 129 blocked (almost all because the title is not an internship, working-student or thesis role), 4 unscored, no role at 85 or above. 12 unblocked, the same as before: #35 (78), #136 (77), #101 (68) at 60-84; #87 (59) just under. 20 roles changed score (listed in `TEST_RESULTS.md`); one changed band (#54, blocked, hide to list).
+Result on 141 stored ads after the owner's answers: 129 blocked (almost all because the title is not an internship, working-student or thesis role), 4 unscored, no role at 85 or above. 12 unblocked, the same as before: #35 (78), #136 (77), #101 (60) at 60-84; #87 (59) just under. 18 roles changed score (listed in `TEST_RESULTS.md`); one changed band (#54, blocked, hide to list).
 
 Behaviour choices: `met` counts 1, `partly` counts 0.5, `missing` 0; a blocked role keeps its score but its action is `blocked`; no requirements means `unscored`, never 100; a skill listed on the resume but shown in no project is `partly` unless the owner marked it `met` (`met_skills` in the private facts file).
 
-Owner answers applied (2026-12-16): all earlier confirm items are answered. CAD through the listed CAD tools is `met`; C++ and ROS 1 stay `partly` (owner confirms experience, no project evidence now; no project details were added); MoveIt or inverse kinematics give motion planning `partly`; a GitHub link gives Git `partly`; thesis titles are accepted and the date, enrolment and German checks still apply. Claude Code chose two rules the owner can change: the resume grade counts for any cut-off no stricter than a value set in the private facts file, and `SolidWorks Electrical`, `E-CAD`, `GitHub Actions` and `GitLab CI` earn no credit from CAD tools or a GitHub link.
+Owner answers applied (2026-12-16): all earlier confirm items are answered. CAD through the listed CAD tools is `met`; C++ and ROS 1 stay `partly` (owner confirms experience, no project evidence now; no project details were added); MoveIt or inverse kinematics give motion planning `partly`; a GitHub link gives Git `partly`; thesis titles are accepted and the date, enrolment and German checks still apply. A grade cut-off is compared by number against the best resume grade (owner's choice). Claude Code chose one rule the owner can change: `SolidWorks Electrical`, `E-CAD`, `GitHub Actions` and `GitLab CI` earn no credit from CAD tools or a GitHub link.
 
 Uncertain:
 - Scores come from a keyword judge and are provisional. Anything outside its vocabulary, including soft skills, counts as missing (see the `unchecked` column), so scores lean low. It can also lean high: it matches terms, not the whole sentence (in #35, a machine-learning project "where you designed the evaluation" counts as met from one YOLO line), and a generic wording match briefly gave one role a false 90 during review.
@@ -22,7 +22,7 @@ Uncertain:
 Build note: Codex wrote the first version and ran out of workspace credits before finishing; Claude Code reviewed, fixed and tested it. The resume was not given to Codex, but the task brief's example held some profile values (language levels, current grade, degree level and field, availability). Codex's command log shows no access to the resume, `cv_facts.json` or the database.
 
 Next steps:
-1. Owner: check the two rules above; to change an answer, edit `build_cv_facts.py` and run it with `python3 -I`.
+1. Owner: check the rule above; to change an answer, edit `build_cv_facts.py` and run it with `python3 -I`.
 2. Owner: read ads #35, #136, #101, #87 and check their rows in `out/judgements.csv`. The database copy dates from before the 09:00 scan of 2026-12-16; refresh the copy to include newer ads.
 3. Owner decides whether resume lines may go to a cloud model; if yes, connect `ModelJudge` to the GPT route and compare both judges on those ads.
 4. After approval: merge `step4-career`, then call the matcher from the daily scan on a copy of the database.

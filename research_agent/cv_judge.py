@@ -379,10 +379,7 @@ def _grade(threshold, lines, profile):
     education = [line for line in lines if line["section"] == "education"]
     stated = [(float((found[1] or found[2]).replace(",", ".")), line["id"])
               for line in education if (found := GRADE.search(line["text"]))]
-    cutoff = profile.get("strong_grade_cutoff")
-    # The owner may count a strong resume grade for any cut-off no stricter than this one.
-    meets = bool(grades) and (min(grades) <= threshold or cutoff is not None and threshold >= cutoff)
-    if not education or not meets:
+    if not education or not grades or min(grades) > threshold:
         return Judgement("missing", missing=("GPA",))
     return Judgement("met", min(stated)[1] if stated else education[0]["id"])
 
