@@ -117,9 +117,9 @@ class ApprovalTest(Case):
         tracker.history(self.db, 1)
         tracker.follow_ups(self.db, TODAY)
         tracker.summary(self.db, CV, TODAY)
-        tracker.export_csv(self.db, self.folder)
+        tracker.export_csv(self.db, self.folder, approve=self.owner.approve)
         self.assertEqual(self.path.read_bytes(), before)
-        self.assertEqual(self.owner.asked, self.owner.asked[:1])
+        self.assertEqual(len(self.owner.asked), 2)  # the status change and the export
 
     def test_only_this_module_writes_the_tracker_and_it_never_contacts_anyone(self):
         here = Path(__file__).parent
@@ -265,15 +265,24 @@ class ReportTest(Case):
 
     def test_export_is_private_new_and_formula_safe(self):
         self.change(3, status="shortlisted")
-        first = tracker.export_csv(self.db, self.folder, NOW)
+        first = tracker.export_csv(self.db, self.folder, approve=self.owner.approve, now=NOW)
+        self.assertIn(f"Write 1 tracked applications to {first}", self.owner.asked[-1])
         self.assertEqual(stat.S_IMODE(first.stat().st_mode), 0o600)
         with first.open(newline="", encoding="utf-8") as file:
             row, = csv.DictReader(file)
         self.assertEqual((row["company"], row["status"]), ("'=cmd|x", "shortlisted"))
         with self.assertRaises(FileExistsError):
-            tracker.export_csv(self.db, self.folder, NOW)
+            tracker.export_csv(self.db, self.folder, approve=self.owner.approve, now=NOW)
         with self.assertRaises(tracker.TrackerError):
-            tracker.export_csv(self.db, self.folder / "missing")
+            tracker.export_csv(self.db, self.folder / "missing", approve=self.owner.approve)
+
+    def test_a_denied_export_writes_nothing(self):
+        self.change(status="shortlisted")
+        before = sorted(self.folder.iterdir())
+        for answer in (False, None, "yes"):
+            with self.subTest(answer=answer), self.assertRaisesRegex(tracker.TrackerError, "Allow Once"):
+                tracker.export_csv(self.db, self.folder, approve=Owner(answer).approve, now=NOW)
+            self.assertEqual(sorted(self.folder.iterdir()), before)
 
 
 class MigrationTest(unittest.TestCase):

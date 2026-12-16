@@ -141,18 +141,31 @@ class PluginTest(unittest.TestCase):
             self.assertFalse(self.call(action="set", job_id=1, status="applied")["success"])
         self.assertEqual((len(cards), self.status()), (1, []))
 
-    def test_read_actions_and_export_need_no_approval(self):
+    def test_reads_need_no_approval_and_show_no_cv_text(self):
         cards = self.owner("once")
         self.call(action="set", job_id=1, status="shortlisted")
         for args in ({"action": "list"}, {"action": "history", "job_id": 1}, {"action": "follow_ups"},
                      {"action": "summary"}):
             result = self.call(**args)
             self.assertTrue(result["success"] and result["table"], (args, result))
+            for line in CV["lines"]:  # the model may be in the cloud: no CV text
+                self.assertNotIn(line["text"], result["table"])
+        self.assertEqual(len(cards), 1)
+
+    def test_export_asks_and_a_denied_export_writes_nothing(self):
+        workspace = Path(HOME.name) / "workspace"
+        cards = self.owner("once", "deny", "once")
+        self.call(action="set", job_id=1, status="shortlisted")
+        result = self.call(action="export")
+        self.assertFalse(result["success"], result)
+        self.assertEqual(list(workspace.iterdir()), [])
+        self.assertIn("Write 1 tracked applications to", cards[1]["command"])
+        self.assertFalse(cards[1]["allow_session"] or cards[1]["allow_permanent"])
         exported = Path(self.call(action="export")["file"])
-        self.assertEqual(exported.parent, Path(HOME.name) / "workspace")
+        self.assertEqual(exported.parent, workspace)
         with exported.open(newline="") as file:
             self.assertEqual(next(csv.DictReader(file))["status"], "shortlisted")
-        self.assertEqual(len(cards), 1)
+        exported.unlink()
 
     def test_errors_are_reported_not_raised(self):
         for args in ({"action": "submit"}, {"action": "history", "job_id": 99}, {"action": "set"}):

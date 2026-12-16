@@ -6,7 +6,7 @@ Worktree: `~/JARVIS_LIVE/worktrees/step5-tracker`, branched from `step4-career`.
 
 Built:
 - `research_agent/application_tracker.py`: tables `tracker_applications` (one row per ad) and `tracker_history`, filled by triggers on every status change; rules; reports; CSV export; the migration command. It never creates tables on its own.
-- `plugins/jarvis-tracker/`: one chat tool, `applications` (list, set, history, follow_ups, summary, export). Every `set` needs a one-line Allow Once. No other answer writes, and approvals `off` or YOLO mode do not skip it.
+- `plugins/jarvis-tracker/`: one chat tool, `applications` (list, set, history, follow_ups, summary, export). Every `set` and every `export` needs a one-line Allow Once. No other answer writes, and approvals `off` or YOLO mode do not skip it.
 
 Rules as built:
 - Statuses in order: found, shortlisted, drafted, ready_for_approval, applied, interview, offer; then rejected and withdrawn. A note is needed to move to an earlier one, or to leave rejected or withdrawn. Forward skips are allowed.
@@ -58,10 +58,13 @@ Undo: remove the link and the config line and restart. The added tables can stay
 - The full Hermes suite (about 9,300 files); see `TEST_RESULTS.md`.
 - The tool asks before every write, but it guards only itself. The model has no terminal and its file tools stay in the workspace; `computer_use` is enabled and relies on its own approvals.
 
+### Owner decisions (2026-12-16)
+
+- The CSV export asks for Allow Once like every other workspace write; a denied export writes nothing.
+- Tracker rows and match scores may go to the cloud model. CV text, phone, email and address must not. The tool's replies contain only ad numbers, company, ad title, scores, statuses, dates and the owner's own notes; a test checks that no CV line appears in them. Notes and CV version are whatever the owner types.
+
 ### Choices to accept or change
 
-- `export` writes a new file into the workspace without an Allow Once prompt. Step C asks before the model's other workspace writes.
-- Tracker tables and match scores (derived from the CV, not resume lines) go to whichever model handles the turn, which is the cloud model in AUTO or SMART.
 - The status order, including `offer` before `rejected` and `withdrawn`.
 
 ## 2026-12-16 Step 4: CV-to-job matching (branch `step4-career`, not approved)

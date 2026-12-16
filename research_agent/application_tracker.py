@@ -319,17 +319,21 @@ EXPORT_COLUMNS = (
 )
 
 
-def export_csv(db, folder, now=None):
-    """Write a new private file; an earlier export is never overwritten."""
+def export_csv(db, folder, *, approve, now=None):
+    """Ask the owner, then write a new private file; an earlier export is never overwritten."""
     folder = Path(folder)
     if not folder.is_dir():
         raise TrackerError("The workspace folder does not exist.")
     path = folder / f"applications-{now or datetime.now():%Y%m%d-%H%M%S-%f}.csv"
+    rows = _rows(db)
+    approved, message = approve(f"Write {len(rows)} tracked applications to {path}")
+    if approved is not True:
+        raise TrackerError(message or "The export needs your Allow Once. Nothing was written.")
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as output:
         writer = csv.writer(output)
         writer.writerow(EXPORT_COLUMNS)
-        writer.writerows([_cell(row[column]) for column in EXPORT_COLUMNS] for row in _rows(db))
+        writer.writerows([_cell(row[column]) for column in EXPORT_COLUMNS] for row in rows)
     return path
 
 
