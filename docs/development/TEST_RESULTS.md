@@ -1,5 +1,33 @@
 # Test results
 
+## 2026-12-16 Step 5: application tracker (branch `step5-tracker`)
+
+| Check | Result |
+|---|---|
+| `cd research_agent && python3 -m unittest discover` | 64 run: 63 passed, 1 module skipped (`test_tracker_plugin` needs the Hermes interpreter) |
+| `test_tracker_plugin` with the Hermes test interpreter, temporary `HERMES_HOME` | 7 passed |
+| `node router_development/test.cjs` | 21 passed |
+| End-to-end on a fresh copy of the live `career.db` (`hermes_data/career/step5/career.copy.db`), temporary `HERMES_HOME` | Migration kept every existing row; mark applied, shortlist, list, follow-ups, history, summary and export gave the expected tables; one catch-up reminder for 2026-12-23 09:00 |
+| Daily scan code (`~/JARVIS/career/workflow.py`) with a fake job board, on a plain and a migrated copy | Completed on both; tracker rows unchanged |
+| Hermes `tests/cron`, `tests/approval`, plugin and approval tool tests, `-j 2` | Stopped by the 90 C guard at 92 C after 274 of 361 files: 5,634 passed, 0 failed. All of `tests/approval` ran |
+| The 87 files not reached, `-j 1` | Stopped by the guard at 90 C after 2 files: 26 passed, 0 failed |
+| Live checks afterwards | Hermes checkout clean; `cron/jobs.json` last written 09:00 with no tracker reminders; live `career.db` SHA-256 unchanged (`b45423b504b7aca9...`); installed plugins unchanged |
+
+Rule tests (`test_application_tracker.py`): a denied, missing, non-boolean or other non-"yes" approval writes nothing and creates no reminder; the confirmation is one line and is shown before any write; a change made while the owner is deciding is refused; going back needs a note; every status change is logged with a time, also for direct SQL; `applied` makes one reminder 7 days later at 09:00 and leaving it removes the reminder; reading and exporting never write; only the tracker module writes its tables and it imports no network or process modules; the migration only adds, backs up with SHA-256, refuses `career.db` without `--live`, and running it twice changes nothing.
+
+Plugin tests (`test_tracker_plugin.py`): the tool loads and is offered to the HUD's `cli` sessions; only Allow Once writes (deny, session and always answers write nothing); with nobody to ask it writes nothing; approvals `off` plus YOLO still ask; the reminder is an Inbox reminder with `catch_up` and is still due 10 days later.
+
+Run the plugin tests with:
+
+```bash
+cd ~/JARVIS_LIVE/worktrees/step5-tracker/research_agent
+PYTHONPATH=~/JARVIS_LIVE/references/hermes-agent HERMES_DISABLE_LAZY_INSTALLS=1 ~/JARVIS_LIVE/hermes_data/installs/ae0c3c27b3ea3354/test-environment/gen-7145b5ef73aa4f5987334f5c7ee3d312/venv/bin/python -m unittest test_tracker_plugin
+```
+
+The Hermes runs cover code this step did not change. They show that the APIs the tracker relies on behave as tested; they cannot show that Hermes is unbroken. Not run: 85 files (37 cron, 36 plugin, 12 approval tool tests) and the full Hermes suite. Peak temperatures: 86 C in the tracker tests, 92 C in the Hermes run before the guard stopped it.
+
+Fixed on this branch only: four Step 4 tests wrote into an ignored `scratch/` folder that only the `step4-career` worktree has. They now use the system temp folder. `step4-career` still has the old test code.
+
 ## 2026-12-16 Step 4: CV matching (branch `step4-career`)
 
 | Check | Result |
