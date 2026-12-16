@@ -1,5 +1,13 @@
 # Test results
 
+## 2026-12-16 overnight: the 49 remaining Hermes test files
+
+Run by `~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/run.sh`: one file at a time, one worker, uv on `PATH`, `UV_OFFLINE=1`, temporary `HOME`. It waits below 70 C before each file, pauses the test (SIGSTOP) above 88 C and resumes below 70 C, allows 20 minutes of running time per file and tries a failed or timed-out file once more. Rows are added as files finish; `Time` includes pauses.
+
+| File | Status | Passed | Failed | Errors | Skipped | Time | Max temp | Attempts |
+|---|---|---|---|---|---|---|---|---|
+<!-- overnight rows above -->
+
 ## 2026-12-16 Step 5: application tracker (branch `step5-tracker`)
 
 | Check | Result |

@@ -1,5 +1,23 @@
 # Agent handoff
 
+## 2026-12-16 overnight Hermes test run (step5-tracker)
+
+The script `~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/run.sh` runs the 49 Hermes test files that had not run. Rows go into `TEST_RESULTS.md`; heartbeat, per-file logs and before/after live checks are in the same folder. It changes nothing live, and restarting it skips files already in `results.tsv`.
+
+Stop it early (the test in progress ends within 20 seconds):
+
+```bash
+kill "$(cat ~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/run.pid)"
+```
+
+Status:
+
+```bash
+tail -3 ~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/heartbeat.log
+```
+
+If it is still running at 09:00, the daily scan changes `career.db` and the cron store, so the before/after check will show that change.
+
 ## 2026-12-16 Step 5: application tracker (branch `step5-tracker`, not approved, not installed)
 
 Worktree: `~/JARVIS_LIVE/worktrees/step5-tracker`, branched from `step4-career`. The live folder, daily scan, live `career.db`, Hermes checkout, HUD, config and reminders are unchanged. Nothing was merged or pushed.
