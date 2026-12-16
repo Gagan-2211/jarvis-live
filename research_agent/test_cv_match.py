@@ -15,7 +15,6 @@ from cv_judge import Judgement, KeywordJudge, ModelJudge
 from cv_match import COLUMNS, DRAFT_HEADER, blockers, main, run, score_requirements, split_requirements, validate_judgements
 
 TODAY = date(2026, 12, 16)
-SCRATCH = Path(__file__).resolve().parent.parent / "scratch"
 CV = {
     "lines": [
         {"id": "proj-1", "section": "projects", "text": "Built a controller in Python and C++."},
@@ -318,7 +317,7 @@ class ScoreTest(unittest.TestCase):
 
 class RunTest(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory(prefix="cv-match-test-", dir=SCRATCH)
+        temp = tempfile.TemporaryDirectory(prefix="cv-match-test-")
         self.addCleanup(temp.cleanup)
         self.directory = Path(temp.name)
         self.db = self.directory / "career.copy.db"

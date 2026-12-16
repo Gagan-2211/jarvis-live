@@ -1,0 +1,5 @@
+name: jarvis-tracker
+version: 1.0.0
+description: "Owner's job application tracker. Records status on the owner's say-so; never applies or contacts anyone."
+provides_tools:
+  - applications

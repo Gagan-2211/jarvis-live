@@ -1,5 +1,69 @@
 # Agent handoff
 
+## 2026-12-16 Step 5: application tracker (branch `step5-tracker`, not approved, not installed)
+
+Worktree: `~/JARVIS_LIVE/worktrees/step5-tracker`, branched from `step4-career`. The live folder, daily scan, live `career.db`, Hermes checkout, HUD, config and reminders are unchanged. Nothing was merged or pushed.
+
+Built:
+- `research_agent/application_tracker.py`: tables `tracker_applications` (one row per ad) and `tracker_history`, filled by triggers on every status change; rules; reports; CSV export; the migration command. It never creates tables on its own.
+- `plugins/jarvis-tracker/`: one chat tool, `applications` (list, set, history, follow_ups, summary, export). Every `set` needs a one-line Allow Once. No other answer writes, and approvals `off` or YOLO mode do not skip it.
+
+Rules as built:
+- Statuses in order: found, shortlisted, drafted, ready_for_approval, applied, interview, offer; then rejected and withdrawn. A note is needed to move to an earlier one, or to leave rejected or withdrawn. Forward skips are allowed.
+- `applied` sets a follow-up 7 days later with one literal Inbox reminder at 09:00, delivered late if the laptop was off (`catch_up`). Any status change removes it.
+- The match score, band and blocker flag are computed with the Step 4 matcher and `hermes_data/career/step4/cv_facts.json` and stored when the ad is first tracked.
+- "Not acted on" means an active ad with no row, or status `found`. Blocked ads in the 60-84 band are counted, not listed.
+
+Phrases for the HUD (AUTO or SMART mode; LOCAL mode has no tools): "list my applications", "mark #35 applied", "what is waiting for a follow-up", "show history for #35", "give me the application summary", "export my applications".
+
+### Waiting for the owner's approval
+
+Run these in order, not around 09:00 when the scan writes to the database.
+
+1. Commit the uncommitted GitHub backup note in the main checkout, then merge. This also merges all of Step 4 (CV matching), which `step5-tracker` is built on and which has no separate approval yet. Both branches add sections at the top of `HANDOFF.md` and `TEST_RESULTS.md`, so expect to keep both sides there.
+
+```bash
+git -C ~/JARVIS_LIVE commit -m "Record the GitHub backup remotes" docs/development/HANDOFF.md
+git -C ~/JARVIS_LIVE merge step5-tracker
+```
+
+2. Migrate the live database. It backs up the database into `backups/tracker-migration-<time>/`, writes the SHA-256 before, of the backup and after into `sha256.txt` there, and only adds tables and triggers.
+
+```bash
+cd ~/JARVIS_LIVE/research_agent && python3 application_tracker.py migrate --db ~/JARVIS_LIVE/hermes_data/career/career.db --backup-dir ~/JARVIS_LIVE/backups --live
+```
+
+3. Install the tool as a link (a copy would not find the tracker code), then add `- jarvis-tracker` under `plugins.enabled` in `hermes_data/config.yaml` (back the file up first).
+
+```bash
+ln -s ~/JARVIS_LIVE/plugins/jarvis-tracker ~/JARVIS_LIVE/hermes_data/plugins/jarvis-tracker
+```
+
+4. Restart the gateway.
+
+```bash
+~/JARVIS_LIVE/start_hermes.sh --profile default gateway restart --detach
+```
+
+```bash
+~/JARVIS_LIVE/start_hermes.sh --profile default gateway ensure --json
+```
+
+Undo: remove the link and the config line and restart. The added tables can stay; nothing else reads them.
+
+### Not verified
+
+- Whether the live model picks the right action from plain language: no model ran (no cloud calls).
+- The approval card and tables in the installed HUD, and a real reminder arriving.
+- The full Hermes suite (about 9,300 files); see `TEST_RESULTS.md`.
+- The tool asks before every write, but it guards only itself. The model has no terminal and its file tools stay in the workspace; `computer_use` is enabled and relies on its own approvals.
+
+### Choices to accept or change
+
+- `export` writes a new file into the workspace without an Allow Once prompt. Step C asks before the model's other workspace writes.
+- Tracker tables and match scores (derived from the CV, not resume lines) go to whichever model handles the turn, which is the cloud model in AUTO or SMART.
+- The status order, including `offer` before `rejected` and `withdrawn`.
+
 ## 2026-12-16 Step 4: CV-to-job matching (branch `step4-career`, not approved)
 
 This exists only on branch `step4-career`, checked out at `~/JARVIS_LIVE/worktrees/step4-career`. The live folder, daily job, config and live `career.db` were not changed. Nothing was pushed or sent.
