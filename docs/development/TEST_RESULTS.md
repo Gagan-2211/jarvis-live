@@ -4,13 +4,13 @@
 
 | Check | Result |
 |---|---|
-| `python3 -m unittest test_cv_match` | 32 passed |
+| `python3 -m unittest test_cv_match` | 33 passed |
 | `python3 -m unittest test_internship_scan` | 1 passed |
-| Matcher on a copy of `career.db` | 141 roles: 129 blocked, 4 unscored, 6 at 60-84 (2 of them blocked), none at 85 or above |
+| Matcher on a copy of `career.db` | 141 roles: 129 blocked, 4 unscored, 5 at 60-84 (2 of them blocked), none at 85 or above |
 | Live `career.db` SHA-256 before and after | Unchanged (`2c65ee4f640c55cb...`) |
 | CV evidence lines against the resume text | 32 of 32 verbatim |
 
-Fixtures are synthetic. The model judge ran only against a mock; no model judged real data. Blocker decisions were spot-checked against the ad text for the accepted-role-type rows, not for all 141. Peak CPU temperature 89 C, under the 90 C stop; later runs used two cores.
+Fixtures are synthetic. The model judge ran only against a mock; no model judged real data. Requirement verdicts were read by eye for ads #35, #87, #101 and #136 only. Blocker decisions were spot-checked against the ad text for the accepted-role-type rows, not for all 141. Peak CPU temperature 89 C, under the 90 C stop; later runs used two cores.
 
 Not tested: real model judge, other companies' ad layouts, a real alert or draft (no role reached 85).
 

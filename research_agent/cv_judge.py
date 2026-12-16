@@ -429,7 +429,11 @@ class KeywordJudge:
             skill_text = DEGREE_LEVEL.sub("", skill_text)
         if grade:
             skill_text = re.sub(r"\bGerman (?:grading |grade )?scale\b", "", skill_text, flags=re.I)
+        wants_hardware = any(label == "physical robot hardware" for _, _, label in _skill_matches(skill_text))
         for labels, alternatives in _skill_groups(skill_text):
+            # "Robot projects" on a simulator must not earn credit towards a real-robot requirement.
+            if wants_hardware:
+                labels = tuple(label for label in labels if label != "robotics projects")
             results = [self._skill(label, skill_text, lines) for label in labels]
             if alternatives:
                 best = max(results, key=lambda result: ("missing", "partly", "met").index(result.verdict))

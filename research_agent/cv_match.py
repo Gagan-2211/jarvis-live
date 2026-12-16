@@ -510,13 +510,19 @@ def _evaluate(job_id, url, company, ad, cv, judge, today):
         "unchecked": sum(verdict.unchecked for verdict in verdicts), "missing_skills": "; ".join(missing), "partly_skills": "; ".join(partial),
         "url": url or "",
     }
-    return row, missing, {verdict.line for verdict in verdicts if verdict.line}
+    text = {line["id"]: line["text"] for line in cv["lines"]}
+    details = [(job_id, "must" if number < len(must) else "nice", requirement, verdict.verdict,
+                verdict.line if verdict.verdict != "missing" else "",
+                text.get(verdict.line, "") if verdict.verdict != "missing" else "")
+               for number, (requirement, verdict) in enumerate(zip(must + nice, verdicts))]
+    return row, missing, {verdict.line for verdict in verdicts if verdict.line}, details
 
 
 COLUMNS = (
     "id", "company", "title", "location", "score", "band", "action", "blocked", "blockers",
     "confirm", "must_count", "nice_count", "unchecked", "missing_skills", "partly_skills", "url",
 )
+JUDGEMENT_COLUMNS = ("id", "kind", "requirement", "verdict", "line_id", "resume_line")
 DRAFT_HEADER = "DRAFT - not sent. Review before use."
 
 
@@ -543,7 +549,7 @@ def _write_outputs(out, results, lines):
     with _private_file(out / "scores.csv") as scores, _private_file(out / "alerts.txt") as alerts:
         writer = csv.writer(scores)
         writer.writerow(COLUMNS)
-        for row, missing, evidence in results:
+        for row, missing, evidence, _ in results:
             writer.writerow([_cell(row[column]) for column in COLUMNS])
             counts.update(missing)
             if row["band"] == "hide":
@@ -558,6 +564,11 @@ def _write_outputs(out, results, lines):
                 for line in lines:
                     if line["id"] in evidence:
                         draft.write("> " + line["text"].replace("\n", "\n> ") + "\n\n")
+    with _private_file(out / "judgements.csv") as output:
+        writer = csv.writer(output)
+        writer.writerow(JUDGEMENT_COLUMNS)
+        for *_, details in results:
+            writer.writerows([_cell(value) for value in detail] for detail in details)
     with _private_file(out / "missing_skills.csv") as output:
         writer = csv.writer(output)
         writer.writerow(("skill", "roles_missing", "hidden"))

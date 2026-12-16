@@ -6,24 +6,24 @@ This exists only on branch `step4-career`, checked out at `~/JARVIS_LIVE/worktre
 
 Built in `research_agent/`: `cv_match.py` (requirement split, blockers, score, bands, outputs, CLI), `cv_judge.py` (keyword judge used now; model judge behind the same interface, tested with a mock, no provider connected), `test_cv_match.py`.
 
-Private, ignored by Git, in `hermes_data/career/step4/`: `cv_facts.json` (verbatim resume lines and owner-confirm items), `build_cv_facts.py`, `career.copy.db`, `out/scores.csv`, `out/missing_skills.csv`, `out/alerts.txt`, `out/drafts/`.
+Private, ignored by Git, in `hermes_data/career/step4/`: `cv_facts.json` (verbatim resume lines and owner-confirm items), `build_cv_facts.py`, `career.copy.db`, `out/scores.csv`, `out/judgements.csv` (every requirement with its verdict and resume line), `out/missing_skills.csv`, `out/alerts.txt`, `out/drafts/`.
 
-Result on 141 stored ads: 129 blocked (almost all because the title is not an internship or working-student role), 4 unscored (no requirements found; general or office roles), no role at 85 or above. Unblocked at 60-84: ads #35, #136, #87, #101.
+Result on 141 stored ads: 129 blocked (almost all because the title is not an internship or working-student role), 4 unscored (no requirements found; general or office roles), no role at 85 or above. Unblocked at 60-84: ads #35, #136, #101. Ad #87 is at 56, just under.
 
-Behaviour choices: a blocked role keeps its score but its action is `blocked`; no requirements means `unscored`, never 100; a skill listed on the resume but shown in no project is `partly`.
+Behaviour choices: `met` counts 1, `partly` counts 0.5, `missing` 0; a blocked role keeps its score but its action is `blocked`; no requirements means `unscored`, never 100; a skill listed on the resume but shown in no project is `partly`.
 
 Uncertain:
-- Scores come from a keyword judge and are provisional. Anything outside its vocabulary, including soft skills, counts as missing (see the `unchecked` column), so scores lean low. It can also lean high: a generic wording match briefly gave one role a false 90 during review.
+- Scores come from a keyword judge and are provisional. Anything outside its vocabulary, including soft skills, counts as missing (see the `unchecked` column), so scores lean low. It can also lean high: it matches terms, not the whole sentence (in #35, a machine-learning project "where you designed the evaluation" counts as met from one YOLO line), and a generic wording match briefly gave one role a false 90 during review.
 - The requirement parser was tuned on the stored ads from four companies. Other layouts are untested.
 - Owner must confirm: degree title, German level, C++ and ROS 1 evidence, B.Tech grade scale, own share of the group project, and whether thesis roles count.
 - Alerts are a text file and drafts only quote resume lines. No notification or cron wiring.
 
-Build note: Codex wrote the first version and ran out of workspace credits before finishing; Claude Code reviewed, fixed and tested it. The resume was not given to Codex, but the task brief's example held some profile values (language levels, current grade, degree field, availability length).
+Build note: Codex wrote the first version and ran out of workspace credits before finishing; Claude Code reviewed, fixed and tested it. The resume was not given to Codex, but the task brief's example held some profile values (language levels, current grade, degree level and field, availability). Codex's command log shows no access to the resume, `cv_facts.json` or the database.
 
 Next steps:
 1. Owner: confirm the items above; correct `build_cv_facts.py` and run it with `python3 -I`.
-2. Owner: read ads #35, #136, #87, #101 and compare with `out/scores.csv`.
-3. Owner decides whether resume lines may go to a cloud model; if yes, connect `ModelJudge` to the GPT route and compare both judges on those four.
+2. Owner: read ads #35, #136, #101, #87 and check their rows in `out/judgements.csv`.
+3. Owner decides whether resume lines may go to a cloud model; if yes, connect `ModelJudge` to the GPT route and compare both judges on those ads.
 4. After approval: merge `step4-career`, then call the matcher from the daily scan on a copy of the database.
 
 Rerun (the output folder must be empty or new):

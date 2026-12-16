@@ -369,6 +369,13 @@ class RunTest(unittest.TestCase):
                          ("'=Internship", "'@Synthetic", "'+Munich", "'\tlink"))
         self.assertEqual(scores[2]["url"], "'-link")
         self.assertEqual(scores[-1]["score"], "")
+        with (self.out / "judgements.csv").open(newline="", encoding="utf-8") as file:
+            judged = list(csv.DictReader(file))
+        unsupported = next(row for row in judged if row["id"] == "4")
+        self.assertEqual((unsupported["verdict"], unsupported["line_id"], unsupported["resume_line"]),
+                         ("missing", "", ""))
+        supported = next(row for row in judged if row["id"] == "1" and row["verdict"] == "met")
+        self.assertIn(supported["resume_line"], [line["text"] for line in CV["lines"]])
         with (self.out / "missing_skills.csv").open(newline="", encoding="utf-8") as file:
             self.assertEqual(list(csv.reader(file)), [
                 ["skill", "roles_missing", "hidden"], ["Docker", "2", "2"], ["Kubernetes", "1", "1"],
@@ -467,6 +474,10 @@ class RealAdRegressionTest(unittest.TestCase):
 
     def test_simulation_is_not_robotics_hardware(self):
         result = self.verdict("Practical experience with robotics hardware, prototyping or system development")
+        self.assertEqual((result.verdict, result.missing), ("missing", ("physical robot hardware",)))
+
+    def test_robot_project_heading_gives_no_hardware_credit(self):
+        result = self.verdict("Robot Projects: Experience where your software controlled a physical robot.")
         self.assertEqual((result.verdict, result.missing), ("missing", ("physical robot hardware",)))
 
     def test_availability_length(self):
