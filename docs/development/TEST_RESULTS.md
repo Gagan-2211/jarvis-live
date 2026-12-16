@@ -6,7 +6,62 @@ Run by `~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/run.sh`: one file
 
 | File | Status | Passed | Failed | Errors | Skipped | Time | Max temp | Attempts |
 |---|---|---|---|---|---|---|---|---|
+| `tests/hermes_cli/test_plugins_admission_setter.py` | passed | 6 | 0 | 0 | 0 | 20s | 86 C | 1 |
+| `tests/hermes_cli/test_plugins_auto_update_boundary.py` | passed | 6 | 0 | 0 | 0 | 20s | 74 C | 1 |
+| `tests/hermes_cli/test_plugins_catalog_requires_hermes.py` | passed | 5 | 0 | 0 | 0 | 10s | 57 C | 1 |
+| `tests/hermes_cli/test_plugins_cmd.py` | passed | 52 | 0 | 0 | 0 | 20s | 85 C | 1 |
+| `tests/hermes_cli/test_plugins_cmd_catalog.py` | passed | 42 | 0 | 0 | 0 | 20s | 87 C | 1 |
+| `tests/hermes_cli/test_plugins_cmd_enable_disable_nested.py` | passed | 15 | 0 | 0 | 0 | 20s | 77 C | 1 |
+| `tests/hermes_cli/test_plugins_install_scan.py` | passed | 137 | 0 | 0 | 0 | 20s | 86 C | 1 |
+| `tests/hermes_cli/test_plugins_picker_effective_state.py` | passed | 2 | 0 | 0 | 0 | 10s | 56 C | 1 |
+| `tests/hermes_cli/test_plugins_update_sync.py` | passed | 6 | 0 | 0 | 0 | 10s | 57 C | 1 |
+| `tests/tools/test_execute_code_local_session_approval.py` | passed | 30 | 0 | 0 | 0 | 20s | 83 C | 1 |
+| `tests/tools/test_request_tool_approval.py` | passed | 13 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/tools/test_write_approval.py` | passed | 24 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduled_occurrence.py` | passed | 6 | 0 | 0 | 0 | 20s | 88 C | 1 |
+| `tests/cron/test_scheduler_completion_verification.py` | passed | 3 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduler_cron_session_isolation.py` | passed | 1 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduler_media_voice_flag.py` | passed | 3 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduler_provider.py` | passed | 35 | 0 | 0 | 0 | 10s | 56 C | 1 |
+| `tests/cron/test_scheduler.py` | passed | 90 | 0 | 0 | 0 | 20s | 88 C | 1 |
+| `tests/cron/test_scheduler_session_title_nudge.py` | passed | 5 | 0 | 0 | 0 | 10s | 58 C | 1 |
+| `tests/cron/test_scheduler_shutdown_guard.py` | passed | 3 | 0 | 0 | 0 | 10s | 56 C | 1 |
+| `tests/cron/test_scheduler_storage_retry.py` | passed | 7 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduler_turn_verdict.py` | passed | 10 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduler_wrap_response.py` | passed | 3 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_script_claim_heartbeat.py` | passed | 20 | 0 | 0 | 0 | 20s | 64 C | 1 |
+| `tests/cron/test_sessiondb_init_hang.py` | passed | 10 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_shutdown_interrupt.py` | passed | 25 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_skill_blueprints.py` | passed | 4 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_stale_module_leaf_imports.py` | passed | 1 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_stale_running_recovery.py` | passed | 6 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_suggestions.py` | passed | 16 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_suppressed_session_lifecycle.py` | passed | 18 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_terminal_job_rearm.py` | passed | 14 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_ticker_stall.py` | passed | 7 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_ticker_startup_survival.py` | passed | 4 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_tick_without_gateway.py` | passed | 5 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_timezone.py` | passed | 11 | 0 | 0 | 0 | 10s | 51 C | 1 |
+| `tests/cron/test_transfer_paused_resume.py` | passed | 7 | 0 | 0 | 0 | 10s | 51 C | 1 |
+| `tests/cron/test_unreachable_retry.py` | passed | 7 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_upgrade_module_skew.py` | passed | 5 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_usage_audit_logger.py` | passed | 7 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_warning_delivery_policy.py` | passed | 4 | 0 | 0 | 0 | 10s | 51 C | 1 |
+| `tests/cron/test_warning_execution_outcome.py` | passed | 12 | 0 | 0 | 0 | 10s | 51 C | 1 |
+| `tests/cron/test_warning_transport_contract.py` | passed | 24 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_worker_adoption_contention.py` | passed | 8 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_worktree_maintenance_git.py` | passed | 2 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_worktree_maintenance_isolation.py` | passed | 1 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_worktree_maintenance_once_per_repo.py` | passed | 2 | 0 | 0 | 0 | 10s | 51 C | 1 |
+| `tests/cron/test_worktree_maintenance_one_sweep_at_a_time.py` | passed | 2 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_wrap_response_override.py` | passed | 18 | 0 | 0 | 0 | 10s | 52 C | 1 |
 <!-- overnight rows above -->
+
+Result: all 49 files passed on the first attempt (744 tests passed, 0 failed, 0 errors, 0 skipped, 0 timeouts). No pauses were needed; maximum 88 C. Started 15:08:21, finished 15:18:56 (10 min 35 s, most of it the first cool-down).
+
+Live check before and after (`live-before.txt`, `live-after.txt` in the run folder): live `career.db`, `cron/jobs.json` and `config.yaml` SHA-256 unchanged, installed plugins unchanged, Hermes checkout clean.
+
+With the earlier runs, all 361 targeted files have now passed: `tests/cron`, `tests/approval`, the 36 plugin-loading files and the 14 approval tool files. These cover code this step did not change; the full Hermes suite was not run.
 
 ## 2026-12-16 Step 5: application tracker (branch `step5-tracker`)
 
