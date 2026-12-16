@@ -4,8 +4,8 @@
 
 | Check | Result |
 |---|---|
-| `cd research_agent && python3 -m unittest discover` | 64 run: 63 passed, 1 module skipped (`test_tracker_plugin` needs the Hermes interpreter) |
-| `test_tracker_plugin` with the Hermes test interpreter, temporary `HERMES_HOME` | 7 passed |
+| `cd research_agent && python3 -m unittest discover` | 65 run: 64 passed, 1 module skipped (`test_tracker_plugin` needs the Hermes interpreter) |
+| `test_tracker_plugin` with the Hermes test interpreter, temporary `HERMES_HOME` | 8 passed (after the export approval change) |
 | `node router_development/test.cjs` | 21 passed |
 | End-to-end on a fresh copy of the live `career.db` (`hermes_data/career/step5/career.copy.db`), temporary `HERMES_HOME` | Migration kept every existing row; mark applied, shortlist, list, follow-ups, history, summary and export gave the expected tables; one catch-up reminder for 2026-12-23 09:00 |
 | Daily scan code (`~/JARVIS/career/workflow.py`) with a fake job board, on a plain and a migrated copy | Completed on both; tracker rows unchanged |
@@ -24,7 +24,23 @@ cd ~/JARVIS_LIVE/worktrees/step5-tracker/research_agent
 PYTHONPATH=~/JARVIS_LIVE/references/hermes-agent HERMES_DISABLE_LAZY_INSTALLS=1 ~/JARVIS_LIVE/hermes_data/installs/ae0c3c27b3ea3354/test-environment/gen-7145b5ef73aa4f5987334f5c7ee3d312/venv/bin/python -m unittest test_tracker_plugin
 ```
 
-The Hermes runs cover code this step did not change. They show that the APIs the tracker relies on behave as tested; they cannot show that Hermes is unbroken. Not run: 85 files (37 cron, 36 plugin, 12 approval tool tests) and the full Hermes suite. Peak temperatures: 86 C in the tracker tests, 92 C in the Hermes run before the guard stopped it.
+The Hermes runs cover code this step did not change. They show that the APIs the tracker relies on behave as tested; they cannot show that Hermes is unbroken. The 85 files not run here were rerun later; see below. The full Hermes suite was not run. Peak temperatures: 86 C in the tracker tests, 92 C in the Hermes run before the guard stopped it.
+
+### Re-run of the 85 unrun Hermes files (fan on overboost, one worker, 90 C guard)
+
+Order: plugin-loading tests, approval tool tests, cron.
+
+| Group | Result |
+|---|---|
+| 36 plugin-loading files | 27 passed. 9 errored in setup only (91 errors, 0 test failures): "the worker contract requires real uv" and `[None, 'lock']`. The test run cleared `PATH`, which hid the existing `uv`. Retried with `uv` on `PATH` and `UV_OFFLINE=1`: the guard stopped it at 90 C before any file finished |
+| 12 approval tool files | 9 passed, 498 tests across the 36 files that passed. Guard stopped at 92 C |
+| 37 cron files | Not started |
+
+Passed (36): `hermes_cli/test_plugins_auto_update.py`, `test_plugins_cadence.py`, `test_plugins_check_updates.py`, `test_plugins_cmd_activation_keys.py`, `test_plugins_cmd_category_discovery.py`, `test_plugins_cmd_git_resolution.py`, `test_plugins_cmd_inspect.py`, `test_plugins_cmd_list.py`, `test_plugins_cmd_remove_bookkeeping.py`, `test_plugins_context.py`, `test_plugins_disable_reaches_gateway.py`, `test_plugins_hub_live_catalog.py`, `test_plugins_hub_perf_guard.py`, `test_plugins_install_provider_notice.py`, `test_plugins_install_reserved_name.py`, `test_plugins_install_scan_block_reason.py`, `test_plugins_install_scan_docstring_prose.py`, `test_plugins_linked_update_hint.py`, `test_plugins_live_notice.py`, `test_plugins_loader.py`, `test_plugins_middleware_chain.py`, `test_plugins_provenance.py`, `test_plugins.py`, `test_plugins_tool_start_and_attribution.py`, `test_plugins_transcription_registration.py`, `test_plugins_tts_registration.py`, `test_plugins_update_all.py`; `tools/test_approval_answer_allowlist.py`, `test_approval_lifecycle_guard_parity.py`, `test_approval_outcome_parity.py`, `test_approval_plugin_hooks.py`, `test_approval_provenance.py`, `test_approval_sensitive_home_writes.py`, `test_async_approval_lease.py`, `test_cli_approval_exec_ask_leak.py`, `test_execute_code_approval_cluster.py`.
+
+Still not passed (49): the 9 plugin files that need `uv` (`test_plugins_admission_setter.py`, `test_plugins_auto_update_boundary.py`, `test_plugins_catalog_requires_hermes.py`, `test_plugins_cmd.py`, `test_plugins_cmd_catalog.py`, `test_plugins_cmd_enable_disable_nested.py`, `test_plugins_install_scan.py`, `test_plugins_picker_effective_state.py`, `test_plugins_update_sync.py`); 3 approval tool files (`test_execute_code_local_session_approval.py`, `test_request_tool_approval.py`, `test_write_approval.py`); 37 cron files from `test_scheduled_occurrence.py` to `test_wrap_response_override.py` in name order.
+
+Live checks afterwards: Hermes checkout clean, `cron/jobs.json` unchanged since 09:00, live `career.db` hash unchanged, installed plugins unchanged.
 
 Fixed on this branch only: four Step 4 tests wrote into an ignored `scratch/` folder that only the `step4-career` worktree has. They now use the system temp folder. `step4-career` still has the old test code.
 
