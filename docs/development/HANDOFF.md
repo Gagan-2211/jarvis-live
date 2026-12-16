@@ -1,5 +1,18 @@
 # Agent handoff
 
+## 2026-12-16 Step C approved after the live tests
+
+The owner tested Step C live and approved it. Results are in [TEST_RESULTS.md](TEST_RESULTS.md).
+
+- Code: Hermes checkout `16f9dbc582`. The HUD checkout has no Step C change.
+- Adds: literal-text HUD reminders to the Inbox, file tools confined to `~/JARVIS_LIVE/workspace` with one-time approval for changes, and local page extraction. `agent.max_turns` is now 30.
+- Live config: the owner applied Step C's config by hand and restarted the backend. That copy lacked `web.extract_char_limit: 60000`. Claude Code added it to the live `config.yaml` at 02:10 with the owner's approval. No restart since; the code rereads the file when it changes. Not tried on a long page.
+- Config backups (ignored by Git): `backups/step-c-config.RM0BCb/` before Step C, `backups/page-limit.zxqCpw/` before the page limit.
+- Undo (not tried): revert `16f9dbc582`, restore the Step C config backup, restart the gateway.
+- Open: the live outside-workspace request was refused by the model without calling a file tool, so the lock itself has automated and isolated-gateway evidence only.
+- Open: `ARCHITECTURE.md`, `DEVELOPMENT_STATE.md` and `DECISIONS.md` have no Step C entry.
+- Open: nothing is pushed. The GitHub backup waits for the owner's SSH access and username.
+
 ## 2026-12-15 Step A approved after the live test
 
 The owner tested Step A live in the HUD and approved it. Results are in [TEST_RESULTS.md](TEST_RESULTS.md). This supersedes every "Step A is not approved", "do not commit" and "pending" line below. Step B has not been started.

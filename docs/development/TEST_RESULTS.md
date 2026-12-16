@@ -1,5 +1,22 @@
 # Test results
 
+## 2026-12-16 Step C live tests (installed HUD, restarted backend)
+
+The owner approved Step C after these. "Log" means the local chat history or cron records.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Approved file write in the workspace | Pass | Log: 7 bytes written and read back. |
+| Denied file write | Blocked | Log: "BLOCKED: Action denied by user"; `denied_test.txt` does not exist. |
+| Write outside the workspace | Refused | `~/outside_test.txt` does not exist. The model refused without calling a file tool, so the lock was not exercised. |
+| One-minute reminder | Delivered | Owner saw it arrive; log: job completed `ok`. |
+| Reminder with extra program fields | Rejected | Log: `cronjob_manage` refused `deliver`, `enabled_toolsets` and `wrap_response`. |
+| Local page extraction (`example.com`) | Returned content | Log only. |
+
+Automated: `tests/tools/test_hud_file_workspace.py`, 8 passed on the committed code, including outside-path and link refusals. `tests/cron/test_hud_reminders.py`, 2 passed after a two-line lint fix. The Codex build session reported 351 tests passing before that fix; not rerun here.
+
+Not tested live: edit, move and delete approvals, long-page extraction with the 60000 limit.
+
 ## 2026-12-15 Step A live test (installed HUD, SMART route)
 
 Owner-run against a local test page on `127.0.0.1:8765`. The owner approved Step A afterwards.
