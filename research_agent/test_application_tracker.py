@@ -1,5 +1,6 @@
 import csv
 import json
+import re
 import sqlite3
 import stat
 import tempfile
@@ -124,7 +125,7 @@ class ApprovalTest(Case):
     def test_only_this_module_writes_the_tracker_and_it_never_contacts_anyone(self):
         here = Path(__file__).parent
         writers = [path.name for path in here.glob("*.py") if not path.name.startswith("test_")
-                   and "tracker_applications" in path.read_text(encoding="utf-8")]
+                   and re.search(r"(INSERT INTO|UPDATE|DELETE FROM) tracker_", path.read_text(encoding="utf-8"))]
         self.assertEqual(writers, ["application_tracker.py"])
         source = (here / "application_tracker.py").read_text(encoding="utf-8")
         for name in ("urllib", "requests", "smtplib", "socket", "subprocess", "httpx", "webbrowser"):
@@ -137,9 +138,10 @@ class RulesTest(Case):
             self.change(status=status)
         self.change(note="salary call")
         moves = self.moves()
-        self.assertEqual(len(moves), 7)
+        self.assertEqual(len(moves), 8)
         self.assertEqual(moves[0], (None, "found", None))
-        self.assertEqual(moves[-1], ("interview", "offer", None))
+        self.assertEqual(moves[-2], ("interview", "offer", None))
+        self.assertEqual(moves[-1], ("offer", "offer", "salary call"))  # a note alone is history too
         stamps = [r[0] for r in self.db.execute("SELECT changed_at FROM tracker_history")]
         self.assertTrue(all(datetime.fromisoformat(stamp) == NOW for stamp in stamps))
 

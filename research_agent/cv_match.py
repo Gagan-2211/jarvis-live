@@ -543,6 +543,15 @@ def _private_file(path):
     return open(path, "x", encoding="utf-8", newline="", opener=opener)
 
 
+def write_draft(path, evidence, lines):
+    """A private draft quoting the CV lines that back the match. It contains CV text, so it stays local."""
+    with _private_file(path) as draft:
+        draft.write(DRAFT_HEADER + "\n\nRelevant CV evidence\n\n")
+        for line in lines:
+            if line["id"] in evidence:
+                draft.write("> " + line["text"].replace("\n", "\n> ") + "\n\n")
+
+
 def _write_outputs(out, results, lines):
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
     if out.is_symlink() or any(out.iterdir()):
@@ -564,11 +573,7 @@ def _write_outputs(out, results, lines):
             display = " | ".join(" ".join(str(row[column]).split()) for column in
                                  ("id", "score", "company", "title", "location", "url"))
             alerts.write(display + "\n")
-            with _private_file(drafts / f"{row['id']}.md") as draft:
-                draft.write(DRAFT_HEADER + "\n\nRelevant CV evidence\n\n")
-                for line in lines:
-                    if line["id"] in evidence:
-                        draft.write("> " + line["text"].replace("\n", "\n> ") + "\n\n")
+            write_draft(drafts / f"{row['id']}.md", evidence, lines)
     with _private_file(out / "judgements.csv") as output:
         writer = csv.writer(output)
         writer.writerow(JUDGEMENT_COLUMNS)

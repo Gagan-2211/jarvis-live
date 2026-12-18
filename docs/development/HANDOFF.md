@@ -1,5 +1,110 @@
 # Agent handoff
 
+## 2026-12-19 Step 6: phone alerts and daily batch approval (branch `step6-alerts`, prepared only)
+
+Worktree: `~/JARVIS_LIVE/worktrees/step6-alerts`, branched from `codex/development-continuity` at `c184f61`. Nothing was installed, merged or pushed, and no network call was made. Telegram was never contacted: every test uses a fake.
+
+### Design
+
+One script, `research_agent/phone_alerts.py`, talks to the Telegram Bot API with the Python standard library (no new package). A single command, `tick`, does everything that is due. It is meant to run every minute from a Hermes cron job, which is not installed yet.
+
+1. **Who may talk to it.** Only your own chat. An update counts only if it is in a private chat and both the chat ID and the sender ID equal your chat ID. Everything else is skipped without a reply.
+2. **Secrets.** The bot token and chat ID are read from `~/.config/jarvis/telegram.json`, outside the repo, a file you create. The script refuses to run if the file is a link, is not owned by you, or is not mode 600. The token is never printed, logged, stored in the state database or committed, and any error text is cleaned of it before it is shown.
+3. **What a message contains.** Only the ad number, company, title, location, match score and band, and up to 3 gaps (requirement names taken from the ad, not from your CV). No CV text, phone, email or address. Ad text is reduced to one printable line, and messages are sent as plain text, so an ad cannot inject formatting or links into a button.
+4. **Alert rules.** These use the Step 4 score and the Step 4 matcher's actions:
+   - **85-100, not blocked:** an immediate alert, plus a draft saved on the laptop in `hermes_data/career/step6/drafts/<ad>.md`. The draft holds the matching CV lines, so it never leaves the laptop. The phone only gets "draft saved".
+   - **60-84, not blocked:** only in the daily digest.
+   - **Under 60, blocked or unscored:** never sent.
+
+   Each ad is scored once, when `tick` first sees it, and is never alerted twice.
+5. **Daily digest.** Sent once a day at or after 09:15 (`digest_time` in the settings file), after the 09:00 scan. It lists the new 60-84 ads since the last digest, applications due for a follow-up, and drafts waiting for your review.
+6. **Batch approval.** Each draft gets **Approve** and **Skip** buttons.
+   - A tap does nothing on its own. The bot answers with the same one-line confirmation the HUD shows, plus **Confirm once** and **Cancel**. This matches the HUD's Allow Once.
+   - A confirmation works once and only for 10 minutes, and only if the application has not changed in between.
+   - **Approve** sets the tracker status to `ready_for_approval` with the note "Draft approved on phone; owner sends it". It means ready for you to send yourself.
+   - **Skip** records the note "Skipped on phone", and the draft stops showing up.
+   - The script can set no other status, so no button can reach `applied`. JARVIS never submits or sends an application.
+   - Phone actions also refuse an application that is already at `ready_for_approval` or later, or that has a follow-up reminder. Those stay with the HUD.
+7. **Approval rules and history.** Phone writes go through the tracker's one writer, `change()`, with the same rules as the HUD. Each one lands in `tracker_history`. A small tracker change makes note-only changes (such as Skip on an ad that is already tracked) add a history row too. Before, only status changes did; this applies to the HUD as well. Pause and resume are logged in the alerts state database.
+8. **Kill switch.** There are two:
+   - **The message "pause alerts"** stops all alerts and digests right away. "resume alerts" starts them again, after a confirm tap.
+   - **The settings flag:** `"enabled": false` in `hermes_data/career/step6/settings.json` stops everything, including reading the phone. A missing or unreadable settings file counts as off.
+9. **State.** `hermes_data/career/step6/alerts.db` is a new private database owned by this script, so `career.db` needs no new migration. It holds the ads seen, drafts and their state, pending confirmations, the Telegram update offset, the pause flag and a small event log.
+
+Guards:
+- A lock file stops two ticks from running at once.
+- Every Telegram call has a 20-second timeout.
+- A failed send leaves the alert unsent, so the next tick retries it.
+
+### What you do by hand (not done, nothing here needs Claude)
+
+These come after you approve installing Step 6, in your own terminal.
+
+1. **Create the bot.** In Telegram, open a chat with `@BotFather` (check the blue tick), send `/newbot`, and choose a name and a username ending in `bot`. BotFather replies with a token. Keep it secret.
+2. **Lock the bot down.** In BotFather, send `/setjoingroups`, pick your bot and choose `Disable`. Optionally send `/setprivacy` and choose `Enable`.
+3. **Find your chat ID.** Send any message to your new bot. Then, in your own terminal, run the command below. Your token goes in the URL, so don't paste the output anywhere. Your chat ID is the number after `"chat":{"id":`.
+
+   ```bash
+   read -rs TOKEN && curl -s "https://api.telegram.org/bot$TOKEN/getUpdates"; unset TOKEN
+   ```
+
+4. **Create the private file.** The token is typed at a prompt, so it stays out of your shell history:
+
+   ```bash
+   mkdir -p -m 700 ~/.config/jarvis
+   read -rs -p "Bot token: " TOKEN; echo; read -r -p "Chat ID: " CHAT
+   ( umask 077; printf '{"token": "%s", "chat_id": %s}\n' "$TOKEN" "$CHAT" > ~/.config/jarvis/telegram.json ); unset TOKEN CHAT
+   chmod 600 ~/.config/jarvis/telegram.json; ls -l ~/.config/jarvis/telegram.json
+   ```
+
+   The last line must show `-rw-------` and your user.
+5. **If the token ever leaks**, send `/revoke` to BotFather and repeat step 4.
+
+### Waiting for the owner's approval (none of this has run)
+
+Do these one at a time, not around 09:00, and only after the steps above.
+
+1. Merge into the main line:
+
+   ```bash
+   git -C ~/JARVIS_LIVE merge step6-alerts
+   ```
+
+2. Add the cron wrapper. Hermes runs scripts from `hermes_data/scripts/`, the same way as the scan:
+
+   ```bash
+   printf '%s\n' 'import runpy, sys' 'sys.argv = ["phone_alerts.py", "tick"]' 'runpy.run_path("/home/kgc/JARVIS_LIVE/research_agent/phone_alerts.py", run_name="__main__")' > ~/JARVIS_LIVE/hermes_data/scripts/phone_alerts.py
+   ```
+
+3. Create the job. It runs every minute with no model, and a normal tick prints nothing, so there are no notices. The launcher runs its dependency sync first.
+
+   ```bash
+   ~/JARVIS_LIVE/start_hermes.sh --profile default cron create "* * * * *" --name phone-alerts --script phone_alerts.py --no-agent --deliver local --grace-minutes 0
+   ```
+
+4. Turn it on. Until this file exists, every tick does nothing, and does not even read the token file.
+
+   ```bash
+   mkdir -p -m 700 ~/JARVIS_LIVE/hermes_data/career/step6 && printf '{"enabled": true, "digest_time": "09:15"}\n' > ~/JARVIS_LIVE/hermes_data/career/step6/settings.json
+   ```
+
+5. Check it: `~/JARVIS_LIVE/start_hermes.sh --profile default cron list` shows `phone-alerts`, and `germany-robotics-internships` is unchanged. Send "pause alerts" to the bot and expect the reply within a minute.
+
+What the first run sends: on a copy of today's data, offline, the first tick scored 138 active ads in 3.4 s. 127 were blocked, 9 scored under 60 and 2 scored 60-84, so it sends no alert and one digest listing 2 ads. Later ticks only score new ads and take well under a second.
+
+To stop:
+- From the phone, send "pause alerts".
+- On the laptop, set `"enabled": false` in `settings.json`, or delete it.
+- To remove the job, use `~/JARVIS_LIVE/start_hermes.sh --profile default cron remove <id>` with the ID from `cron list`.
+
+`career.db` needs no migration for Step 6. Drafts and the alerts state live in `hermes_data/career/step6/`.
+
+### Not verified
+
+- A real Telegram call: there was no network, so the HTTPS client is only tested with a patched `urlopen`.
+- The Hermes cron job running the wrapper every minute. The wrapper was run once by hand with the Hermes Python and a missing settings file, and did nothing, as expected.
+- How the buttons look on a phone.
+
 ## 2026-12-19 Steps 4 and 5 live (owner approved each step)
 
 The owner approved the four steps below one at a time, from 00:00 to 00:08. Nothing was pushed.

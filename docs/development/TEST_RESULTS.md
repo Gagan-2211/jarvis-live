@@ -1,5 +1,31 @@
 # Test results
 
+## 2026-12-19 Step 6: phone alerts (branch `step6-alerts`, offline)
+
+Everything ran on cores 0-1 with `nice`, at 86-88 C. No network was used: Telegram is replaced by a fake, and the tests make any socket use fail.
+
+| Command | Result |
+|---|---|
+| `cd research_agent && python3 -m unittest discover -p 'test_*.py'` | 89 run: 88 passed, 1 module skipped (`test_tracker_plugin`, which needs the Hermes interpreter) |
+| `test_tracker_plugin` with the Hermes test interpreter, temporary `HOME` and `HERMES_HOME` | 8 passed |
+| Offline dry run of `tick` on a copy of today's `career.db` | 138 ads scored in 3.4 s, 0 alerts, 1 digest with 2 ads; the live `career.db` hash is unchanged (`63e78d19…`) |
+
+`test_phone_alerts.py` (24 tests) proves:
+- **Strangers are ignored:** another chat, a forged chat ID, a group or a channel gets no reply and changes nothing, even with a valid button or confirmation.
+- **No CV data:** no CV line, phone number, email or address appears in any outgoing call.
+- **Nothing can submit:** phone statuses are only `found` and `ready_for_approval`. Forged buttons write nothing, applications at `applied` or later are refused, and only the methods `getUpdates`, `sendMessage` and `answerCallbackQuery` are called.
+- **The token stays hidden:** it appears in no log, error, message or state file, including when `urlopen` fails with the full URL.
+- **Under 60 is never sent.**
+
+It also covers:
+- a tap alone writes nothing, and a confirmation works once, expires after 10 minutes and is refused if the application changed
+- Skip and Approve add a row to `tracker_history`
+- the kill switch: `settings.json` off, missing or broken means no calls at all, and "pause alerts" stops everything until "resume alerts" is confirmed
+- a secrets file with loose permissions, a link or bad content is refused
+- a digest goes out once a day after 09:15, and a failed send is retried
+
+Two existing tracker tests changed on purpose: a note-only change now adds a history row, and the writer check now looks for SQL writes instead of any mention of the table.
+
 ## 2026-12-16 overnight: the 49 remaining Hermes test files
 
 Run by `~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/run.sh`: one file at a time, one worker, uv on `PATH`, `UV_OFFLINE=1`, temporary `HOME`. It waits below 70 C before each file, pauses the test (SIGSTOP) above 88 C and resumes below 70 C, allows 20 minutes of running time per file and tries a failed or timed-out file once more. Rows are added as files finish; `Time` includes pauses.

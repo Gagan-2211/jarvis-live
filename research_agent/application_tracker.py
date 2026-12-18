@@ -194,6 +194,10 @@ def _write(db, change, job, ad, cv, today, now):
                 (change.status, change.cv_version or current["cv_version"],
                  "\n".join(part for part in (current["notes"], entry) if part), change.note or None,
                  stamp, applied_at, change.follow_up, change.job_id))
+            if change.status == change.old_status and change.note:
+                # The status trigger only logs status changes; a note on its own is history too.
+                db.execute("""INSERT INTO tracker_history (job_id, old_status, new_status, note, changed_at)
+                              VALUES (?, ?, ?, ?, ?)""", (change.job_id, change.status, change.status, change.note, stamp))
         db.execute("COMMIT")
     except BaseException:
         db.execute("ROLLBACK")
