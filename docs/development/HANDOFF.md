@@ -1,5 +1,28 @@
 # Agent handoff
 
+## 2026-12-19 Steps 4 and 5 live (owner approved each step)
+
+The owner approved the four steps below one at a time, from 00:00 to 00:08. Nothing was pushed.
+
+1. Merge: `c254712` (GitHub backup note), then `9cd4507` merges `step5-tracker` (with Step 4) into `codex/development-continuity`. The only conflict was the top of this file, and both sections were kept. The 63 tracker and CV tests pass in the merged checkout.
+2. Migration: `career.db` went from `14434afd3ffdf0daf3ab1df49b9ec16f6749a3306a476c8845618cd09ef06698` to `63e78d197d3c7e261105241bf33d126c5ba4f3d1f25915354bc5672e4fd06927`. It added only `tracker_applications`, `tracker_history`, `tracker_log_insert` and `tracker_log_status`, and old row counts and integrity are unchanged. The backup is in `backups/tracker-migration-20261219-000212/`. SQLite's backup rewrites the file header, so the backup's hash (`97ee5bb2…`) differs from the original even though the contents are the same. To check a restore, compare against `contents.txt` there (row counts and SQL dump fingerprint `9162070af5e186b3`), not against the file hash. The owner chose to keep the migration.
+3. Install: the link `hermes_data/plugins/jarvis-tracker -> ~/JARVIS_LIVE/plugins/jarvis-tracker`, plus `  - jarvis-tracker` added after `  - weixin` in `plugins.enabled`. The old `config.yaml` (`6943a1d4…`) is in `backups/tracker-install-20261219-000601/`.
+4. Restart: the live gateway (home `hermes_data`) now runs as PID 421359, and `gateway ensure --json` reports `ready`. The gateway log shows `jarvis-tracker` loading alongside qqbot and weixin, with no errors. The other gateway (PID 168085, home `~/.hermes`) was not touched. The launcher's dependency sync reported "already in sync".
+
+After each step, the 09:00 scan job (`germany-robotics-internships`, `0 9 * * *`) was unchanged: same definition, same scripts, next run 2026-12-19 09:00. The restart did not rewrite `config.yaml`.
+
+Not verified yet: a real chat command through the tool, its approval card in the HUD, and a real reminder arriving.
+
+Undo the install:
+
+```bash
+rm ~/JARVIS_LIVE/hermes_data/plugins/jarvis-tracker
+cp -p ~/JARVIS_LIVE/backups/tracker-install-20261219-000601/config.yaml ~/JARVIS_LIVE/hermes_data/config.yaml
+~/JARVIS_LIVE/start_hermes.sh --profile default gateway restart --detach
+```
+
+The tracker tables can stay; nothing else reads them.
+
 ## 2026-12-16 overnight Hermes test run (step5-tracker)
 
 The script `~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/run.sh` runs the 49 Hermes test files that had not run. Rows go into `TEST_RESULTS.md`; heartbeat, per-file logs and before/after live checks are in the same folder. It changes nothing live, and restarting it skips files already in `results.tsv`.
@@ -18,7 +41,7 @@ tail -3 ~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/heartbeat.log
 
 If it is still running at 09:00, the daily scan changes `career.db` and the cron store, so the before/after check will show that change.
 
-## 2026-12-16 Step 5: application tracker (branch `step5-tracker`, not approved, not installed)
+## 2026-12-16 Step 5: application tracker (installed 2026-12-19, see above)
 
 Worktree: `~/JARVIS_LIVE/worktrees/step5-tracker`, branched from `step4-career`. The live folder, daily scan, live `career.db`, Hermes checkout, HUD, config and reminders are unchanged. Nothing was merged or pushed.
 
@@ -34,7 +57,7 @@ Rules as built:
 
 Phrases for the HUD (AUTO or SMART mode; LOCAL mode has no tools): "list my applications", "mark #35 applied", "what is waiting for a follow-up", "show history for #35", "give me the application summary", "export my applications".
 
-### Waiting for the owner's approval
+### Live steps (done 2026-12-19, kept for reference)
 
 Run these in order, not around 09:00 when the scan writes to the database.
 
@@ -85,7 +108,7 @@ Undo: remove the link and the config line and restart. The added tables can stay
 
 - The status order, including `offer` before `rejected` and `withdrawn`.
 
-## 2026-12-16 Step 4: CV-to-job matching (branch `step4-career`, not approved)
+## 2026-12-16 Step 4: CV-to-job matching (merged 2026-12-19 with Step 5)
 
 This exists only on branch `step4-career`, checked out at `~/JARVIS_LIVE/worktrees/step4-career`. The live folder, daily job, config and live `career.db` were not changed. Nothing was pushed or sent.
 
