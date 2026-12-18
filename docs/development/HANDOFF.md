@@ -36,6 +36,13 @@ Guards:
 - Every Telegram call has a 20-second timeout.
 - A failed send leaves the alert unsent, so the next tick retries it.
 
+### Choices to accept or change
+
+- **Approve maps to `ready_for_approval`.** It means the draft is approved and you send it yourself. Skip on an ad that is not tracked yet starts tracking it as `found` with the skip note.
+- **Confirm once is the script's own confirmation, not the Hermes approval gate the HUD uses.** It shares the tracker's writer, rules and one-line plan, and only an owner tap on the exact line shown writes. But the Step 5 gate tests (deny, session, always, YOLO) do not cover it; `test_phone_alerts.py` tests it instead.
+- **Drafts superseded in the HUD.** A draft whose application you move to `ready_for_approval` or later in the HUD, close, or give a reminder leaves the phone, so you are never offered a button that must fail.
+- **Use a dedicated bot.** Hermes has its own Telegram platform, which is off; the gateway logs "No messaging platforms enabled". Never put this bot's token into Hermes's Telegram settings. Two programs reading one bot get "409 Conflict" from Telegram.
+
 ### What you do by hand (not done, nothing here needs Claude)
 
 These come after you approve installing Step 6, in your own terminal.
@@ -96,6 +103,12 @@ To stop:
 - From the phone, send "pause alerts".
 - On the laptop, set `"enabled": false` in `settings.json`, or delete it.
 - To remove the job, use `~/JARVIS_LIVE/start_hermes.sh --profile default cron remove <id>` with the ID from `cron list`.
+
+How the Hermes cron runner treats this job, read from its code (`cron/scheduler.py`, `cron/jobs.py`) and checked offline:
+- It accepts `* * * * *`.
+- A run with empty output is a silent success. It still saves a small run record in `hermes_data/cron/output/<id>/`, which keeps the last 50 (`cron.output_retention`).
+- Every run updates `hermes_data/cron/jobs.json` (last run time), so that file's hash changes every minute once the job exists. Compare the scan job's definition, not the file hash.
+- When the laptop is offline, the tick fails. With `--deliver local`, failure notices are not delivered; the failed state shows in `cron list`, and the next minute tries again.
 
 `career.db` needs no migration for Step 6. Drafts and the alerts state live in `hermes_data/career/step6/`.
 

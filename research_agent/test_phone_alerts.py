@@ -251,6 +251,26 @@ class ApprovalTest(Case):
         self.assertIn("changed since you were asked", self.fake.texts()[-1])
 
 
+class StaleDraftTest(Case):
+    def test_draft_moved_on_in_the_hud_leaves_the_phone(self):
+        self.tick(NOW.replace(hour=9, minute=5))           # alert sent, no digest yet
+        with closing(tracker.connect(self.career / "career.db")) as db:
+            tracker.change(db, 1, approve=lambda line: (True, None), remind=lambda *a: "r1", cancel=lambda r: None,
+                           cv=PRIVATE_CV, now=NOW, status="applied")
+        self.tick()
+        digest = [t for t in self.fake.texts() if t.startswith("Daily digest")][0]
+        self.assertIn("Drafts waiting for your review: none", digest)
+        self.assertFalse([t for t in self.fake.texts() if t.startswith("Draft waiting")])
+
+    def test_already_applied_strong_ad_gets_no_alert(self):
+        with closing(tracker.connect(self.career / "career.db")) as db:
+            tracker.change(db, 1, approve=lambda line: (True, None), remind=lambda *a: "r1", cancel=lambda r: None,
+                           cv=PRIVATE_CV, now=NOW, status="applied")
+        self.tick()
+        self.assertFalse([t for t in self.fake.texts() if t.startswith("New strong match")])
+        self.assertFalse(self.fake.buttons("Approve"))
+
+
 class NothingCanSubmitTest(Case):
     def test_phone_statuses_exclude_applied_and_later(self):
         self.assertEqual(alerts.PHONE_STATUSES, {"found", "ready_for_approval"})
@@ -299,7 +319,12 @@ class PrivacyTest(Case):
         self.assertGreater(len(self.fake.sent()), 5)
         for line in PRIVATE_CV["lines"]:
             self.assertNotIn(line["text"], outgoing)
-        for secret in (PHONE, EMAIL, STREET, "5550123", "owner.private", "Beispielweg", "proj-1", "contact-1"):
+        ad_text = json.dumps(ADS)  # a value the ad itself contains (like "Robotics") may appear
+        profile = [str(v) for v in PRIVATE_CV["profile"].values()
+                   if not isinstance(v, (bool, int, list)) and str(v) not in ad_text]
+        self.assertIn("2027-01-15", profile)
+        for secret in (PHONE, EMAIL, STREET, "5550123", "owner.private", "Beispielweg", "proj-1", "contact-1",
+                       *profile, "2.4", "A2", "C1", "MSc"):
             self.assertNotIn(secret, outgoing)
         # The draft on the laptop does quote the CV; that is why it is never sent.
         self.assertIn("Built a controller", (self.career / "step6" / "drafts" / "1.md").read_text())

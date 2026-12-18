@@ -232,6 +232,17 @@ class Bot:
             raise tracker.TrackerError("Phones cannot set that status.")
         return {"status": status, "note": note}
 
+    def _supersede_stale_drafts(self):
+        """Drafts whose application moved on in the HUD leave the phone, so no button is offered that must fail."""
+        for (job_id,) in self.state.execute("SELECT job_id FROM drafts WHERE state='waiting'").fetchall():
+            try:
+                self.fields(job_id, "approve")
+            except tracker.TrackerError:
+                self.state.execute("UPDATE drafts SET state='superseded', decided_at=? WHERE job_id=?",
+                                   (self.now.isoformat(timespec="seconds"), job_id))
+                self.state.execute("UPDATE seen SET alerted_at=COALESCE(alerted_at, ?) WHERE job_id=?",
+                                   (self.now.isoformat(timespec="seconds"), job_id))
+
     def _ask(self, kind, job_id, line):
         token = token_source.token_urlsafe(12)
         expires = self.now + timedelta(minutes=CONFIRM_MINUTES)
@@ -312,6 +323,7 @@ class Bot:
                 f"Gaps: {', '.join(clean(g, 40) for g in card['gaps']) or 'none found'}")
 
     def send_alerts(self):
+        self._supersede_stale_drafts()
         for (job_id,) in self.state.execute(
                 "SELECT job_id FROM seen WHERE action='alert_and_draft' AND alerted_at IS NULL "
                 "AND score >= 85 ORDER BY job_id").fetchall():
@@ -343,12 +355,13 @@ class Bot:
                 message = ""
             message = f"{message}\n\n{part}" if message else part
         self.send(message)
-        for job_id in waiting:
-            self.send("Draft waiting for review:\n\n" + self.card(job_id),
-                      [("Approve", f"a:{job_id}"), ("Skip", f"s:{job_id}")])
+        # Recorded before the draft cards, so one failed card cannot resend the whole digest every minute.
         self.state.executemany("UPDATE seen SET digested_at=? WHERE job_id=?",
                                [(self.now.isoformat(timespec="seconds"), job_id) for job_id in new])
         _set(self.state, "digest_date", self.today.isoformat())
+        for job_id in waiting:
+            self.send("Draft waiting for review:\n\n" + self.card(job_id),
+                      [("Approve", f"a:{job_id}"), ("Skip", f"s:{job_id}")])
 
 
 def tick(api_factory, *, career_dir=CAREER_DIR, secrets_path=SECRETS, now=None, log=print):
