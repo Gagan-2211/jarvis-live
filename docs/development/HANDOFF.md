@@ -6,7 +6,15 @@ Worktree: `~/JARVIS_LIVE/worktrees/step6-alerts`, branched from `codex/developme
 
 ### Design
 
-One script, `research_agent/phone_alerts.py`, talks to the Telegram Bot API with the Python standard library (no new package). A single command, `tick`, does everything that is due. It is meant to run every minute from a Hermes cron job, which is not installed yet.
+One script, `research_agent/phone_alerts.py`, talks to the Telegram Bot API with the Python standard library (no new package). A single command, `tick`, does everything that is due. It is meant to run every minute from a script-only Hermes cron job (`--no-agent`), which is not installed yet.
+
+**No AI model is involved.** The tick scores ads with the Step 4 keyword matcher, so no model judge runs, and it calls only Telegram. A `--no-agent` Hermes job runs its script and returns before Hermes even imports its agent code (`_prepare_job_prompt` in `cron/scheduler.py`). The daily scan already runs this way.
+
+I chose this over a systemd user timer. A timer would be a new unit outside Hermes, so it would be a second scheduler to install, watch and stop. The Hermes job uses the scheduler that already runs the 09:00 scan and shows in `cron list`.
+
+Two tests prove there are no model calls:
+- `test_cron_no_agent.py` runs a real tick through the real Hermes cron runner in a temporary profile. It shows that no agent or model client module is loaded, in the runner or in the script.
+- `test_phone_alerts.py` makes building or calling the model judge fail, and blocks all sockets, during a full alert, confirm and digest cycle.
 
 1. **Who may talk to it.** Only your own chat. An update counts only if it is in a private chat and both the chat ID and the sender ID equal your chat ID. Everything else is skipped without a reply.
 2. **Secrets.** The bot token and chat ID are read from `~/.config/jarvis/telegram.json`, outside the repo, a file you create. The script refuses to run if the file is a link, is not owned by you, or is not mode 600. The token is never printed, logged, stored in the state database or committed, and any error text is cleaned of it before it is shown.
@@ -17,12 +25,16 @@ One script, `research_agent/phone_alerts.py`, talks to the Telegram Bot API with
    - **Under 60, blocked or unscored:** never sent.
 
    Each ad is scored once, when `tick` first sees it, and is never alerted twice.
+
+   Only ads that were on their job board at the last scan count (`active=1`), as in the tracker's summary.
+
+   **Why #35 (78) is missing from today's digest.** Agile Robots' "Intern (m/f/d) Robot Learning" was last seen on the board on 2026-12-16 at 08:00. The 2026-12-17 and 2026-12-18 scans did not find it, so the scan marked it inactive. The 78 comes from the Step 4 score files, which score every stored ad, inactive ones included. This is intended, not a bug: an ad that has left the board cannot be applied to. If it comes back, the next scan makes it active again, and the next tick scores and reports it as new.
 5. **Daily digest.** Sent once a day at or after 09:15 (`digest_time` in the settings file), after the 09:00 scan. It lists the new 60-84 ads since the last digest, applications due for a follow-up, and drafts waiting for your review.
-6. **Batch approval.** Each draft gets **Approve** and **Skip** buttons.
+6. **Batch approval.** Each draft gets **Mark ready (I'll review on laptop)** and **Skip** buttons.
    - A tap does nothing on its own. The bot answers with the same one-line confirmation the HUD shows, plus **Confirm once** and **Cancel**. This matches the HUD's Allow Once.
    - A confirmation works once and only for 10 minutes, and only if the application has not changed in between.
-   - **Approve** sets the tracker status to `ready_for_approval` with the note "Draft approved on phone; owner sends it". It means ready for you to send yourself.
-   - **Skip** records the note "Skipped on phone", and the draft stops showing up.
+   - **Mark ready** sets the tracker status to `ready_for_approval` with the note "Draft approved on phone; owner sends it". It means ready for you to review on the laptop and send yourself.
+   - **Skip** records the note "Skipped on phone", and the draft leaves all future digests (tested over the next two days). An ad scoring 60-84 is listed in one digest only, so it has no buttons and never comes back.
    - The script can set no other status, so no button can reach `applied`. JARVIS never submits or sends an application.
    - Phone actions also refuse an application that is already at `ready_for_approval` or later, or that has a follow-up reminder. Those stay with the HUD.
 7. **Approval rules and history.** Phone writes go through the tracker's one writer, `change()`, with the same rules as the HUD. Each one lands in `tracker_history`. A small tracker change makes note-only changes (such as Skip on an ad that is already tracked) add a history row too. Before, only status changes did; this applies to the HUD as well. Pause and resume are logged in the alerts state database.
@@ -34,11 +46,22 @@ One script, `research_agent/phone_alerts.py`, talks to the Telegram Bot API with
 Guards:
 - A lock file stops two ticks from running at once.
 - Every Telegram call has a 20-second timeout.
-- A failed send leaves the alert unsent, so the next tick retries it.
+
+**Offline or Telegram unreachable.** The tick stops at the failed call, and the next minute tries again. Each piece is recorded only after it reached the phone:
+- Each alert is marked sent only after it went out.
+- The digest is marked sent only after it went out.
+- Each draft card is marked sent separately, once a day.
+- A confirmation question is stored only after it was delivered.
+
+So nothing is half-written, nothing is lost, and nothing that already arrived is sent twice. Tests cover failures before reading the phone, at the alert, at the digest, at a draft card and at a confirmation question.
+
+Two limits:
+- A digest longer than one message (about 3,500 characters; today's is about 500) is resent whole if a later part fails.
+- A button tap that arrives while the connection drops is consumed without an answer. Tap again; nothing was written.
 
 ### Choices to accept or change
 
-- **Approve maps to `ready_for_approval`.** It means the draft is approved and you send it yourself. Skip on an ad that is not tracked yet starts tracking it as `found` with the skip note.
+- **Mark ready maps to `ready_for_approval`.** It means you review the draft on the laptop and send it yourself. Skip on an ad that is not tracked yet starts tracking it as `found` with the skip note.
 - **Confirm once is the script's own confirmation, not the Hermes approval gate the HUD uses.** It shares the tracker's writer, rules and one-line plan, and only an owner tap on the exact line shown writes. But the Step 5 gate tests (deny, session, always, YOLO) do not cover it; `test_phone_alerts.py` tests it instead.
 - **Drafts superseded in the HUD.** A draft whose application you move to `ready_for_approval` or later in the HUD, close, or give a reminder leaves the phone, so you are never offered a button that must fail.
 - **Use a dedicated bot.** Hermes has its own Telegram platform, which is off; the gateway logs "No messaging platforms enabled". Never put this bot's token into Hermes's Telegram settings. Two programs reading one bot get "409 Conflict" from Telegram.

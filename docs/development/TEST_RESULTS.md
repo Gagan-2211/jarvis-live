@@ -6,11 +6,11 @@ Everything ran on cores 0-1 with `nice`. The CPU temperature was sampled before 
 
 | Command | Result |
 |---|---|
-| `cd research_agent && python3 -m unittest discover -p 'test_*.py'` | 91 run: 90 passed, 1 module skipped (`test_tracker_plugin`, which needs the Hermes interpreter) |
-| `test_tracker_plugin` with the Hermes test interpreter, temporary `HOME` and `HERMES_HOME` | 8 passed |
+| `cd research_agent && python3 -m unittest discover -p 'test_*.py'` | 99 run: 97 passed, 2 modules skipped (`test_tracker_plugin` and `test_cron_no_agent` need the Hermes interpreter) |
+| `test_tracker_plugin test_cron_no_agent` with the Hermes test interpreter, temporary `HOME` and `HERMES_HOME`, in both orders | 9 passed |
 | Offline dry run of `tick` on a copy of today's `career.db` | 138 ads scored in 3.4 s, 0 alerts, 1 digest with 2 ads; the live `career.db` hash is unchanged (`63e78d19…`) |
 
-`test_phone_alerts.py` (26 tests) proves:
+`test_phone_alerts.py` (33 tests) proves:
 - **Strangers are ignored:** another chat, a forged chat ID, a group or a channel gets no reply and changes nothing, even with a valid button or confirmation.
 - **No CV data:** no CV line, phone number, email, address or profile value (grade, language levels, availability date) appears in any outgoing call. A dump of the outgoing text from the dry run on today's real data had no `cv_facts.json` line, profile value or owner answer in it.
 - **Nothing can submit:** phone statuses are only `found` and `ready_for_approval`. Forged buttons write nothing, applications at `applied` or later are refused, and only the methods `getUpdates`, `sendMessage` and `answerCallbackQuery` are called.
@@ -24,6 +24,9 @@ It also covers:
 - a secrets file with loose permissions, a link or bad content is refused
 - a digest goes out once a day after 09:15, and a failed send is retried
 - a draft moved on in the HUD leaves the phone, and a strong ad that is already applied gets no alert
+- **No model calls:** a full cycle runs with the model judge set to fail and sockets blocked. `test_cron_no_agent.py` runs a real tick through the real Hermes cron runner (`--no-agent`) and shows that no agent or model client module is loaded.
+- **Offline:** Telegram unreachable before reading the phone, at the alert, at the digest, at a draft card or at a confirmation question leaves nothing half-written. The next tick sends exactly what is missing, once.
+- **Skip:** a skipped draft is absent from the next two digests.
 
 Two existing tracker tests changed on purpose: a note-only change now adds a history row, and the writer check now looks for SQL writes instead of any mention of the table.
 

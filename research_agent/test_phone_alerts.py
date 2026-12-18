@@ -35,13 +35,16 @@ ADS = [  # id, company, ad, active
 class FakeTelegram:
     """Records every call. Has no network code at all."""
 
-    def __init__(self, fail=None):
+    def __init__(self, fail=None, fail_from=None):
         self.calls, self.updates, self.fail, self.next_id = [], [], fail, 1
+        self.fail_from = fail_from  # every sendMessage from this one on fails, as when the network drops
 
     def call(self, method, **params):
-        self.calls.append((method, params))
         if self.fail and method == self.fail:
             raise alerts.AlertError("fake send failure")
+        if method == "sendMessage" and self.fail_from and len(self.sent()) + 1 >= self.fail_from:
+            raise alerts.AlertError("fake network down")
+        self.calls.append((method, params))
         if method == "getUpdates":
             return [u for u in self.updates if u["update_id"] >= params["offset"]]
         return {"message_id": len(self.calls)} if method == "sendMessage" else True
@@ -163,7 +166,7 @@ class RulesTest(Case):
 class StrangerTest(Case):
     def test_strangers_are_ignored(self):
         self.tick()
-        approve = self.fake.buttons("Approve")[0]
+        approve = self.fake.buttons(alerts.APPROVE_LABEL)[0]
         before = len(self.fake.calls)
         self.fake.text("pause alerts", sender=STRANGER, chat=STRANGER)
         self.fake.text("pause alerts", sender=STRANGER, chat=OWNER)        # forged chat
@@ -183,7 +186,7 @@ class StrangerTest(Case):
 
     def test_stranger_cannot_use_an_owner_confirmation(self):
         self.tick()
-        self.fake.tap(self.fake.buttons("Approve")[0])
+        self.fake.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
         self.tick(NOW + timedelta(minutes=1))
         confirm = self.fake.buttons("Confirm once")[0]
         self.fake.tap(confirm, sender=STRANGER, chat=OWNER)
@@ -192,7 +195,7 @@ class StrangerTest(Case):
 
 
 class ApprovalTest(Case):
-    def start(self, label="Approve"):
+    def start(self, label=alerts.APPROVE_LABEL):
         self.tick()
         self.fake.tap(self.fake.buttons(label)[0])
         self.tick(NOW + timedelta(minutes=1))
@@ -225,7 +228,7 @@ class ApprovalTest(Case):
         self.fake.tap(self.fake.buttons("Confirm once")[0])
         self.tick(NOW + timedelta(minutes=12))
         self.assertIn("expired", self.fake.texts()[-1])
-        self.fake.tap(self.fake.buttons("Approve")[0])
+        self.fake.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
         self.tick(NOW + timedelta(minutes=13))
         self.fake.tap(self.fake.buttons("Cancel")[-1])
         self.tick(NOW + timedelta(minutes=14))
@@ -251,6 +254,104 @@ class ApprovalTest(Case):
         self.assertIn("changed since you were asked", self.fake.texts()[-1])
 
 
+class OfflineTest(Case):
+    """Telegram unreachable at each point of a tick: nothing half-written, and the next tick finishes the job."""
+
+    def state_rows(self):
+        with closing(alerts.open_state(self.career / "step6")) as state:
+            return {table: [tuple(r) for r in state.execute(f"SELECT * FROM {table} ORDER BY 1")]
+                    for table in ("seen", "drafts", "pending", "settings")}
+
+    def assert_complete_after_retry(self, broken, expect_resent):
+        with self.assertRaises(alerts.AlertError):
+            self.tick(fake=broken)
+        self.tick(NOW + timedelta(minutes=1))
+        resent = [t.split("\n")[0] for t in self.fake.texts()]
+        self.assertEqual(resent, expect_resent)
+        everything = [t.split("\n")[0] for t in broken.texts()] + resent
+        self.assertEqual(sorted(everything), sorted([
+            "New strong match. A draft is saved on the laptop for your review.",
+            "Daily digest 2026-12-21"]))                     # each sent exactly once overall
+        self.tick(NOW + timedelta(minutes=2))
+        self.assertEqual(len(self.fake.texts()), len(resent))  # and nothing more afterwards
+
+    def test_unreachable_before_reading_the_phone(self):
+        with self.assertRaises(alerts.AlertError):
+            self.tick(fake=FakeTelegram(fail="getUpdates"))
+        self.assertEqual({k: v for k, v in self.state_rows().items()},
+                         {"seen": [], "drafts": [], "pending": [], "settings": []})
+        self.tick(NOW + timedelta(minutes=1))
+        self.assertEqual(len(self.fake.texts()), 2)
+
+    def test_unreachable_at_the_alert(self):
+        self.assert_complete_after_retry(FakeTelegram(fail_from=1),
+                                         ["New strong match. A draft is saved on the laptop for your review.",
+                                          "Daily digest 2026-12-21"])
+
+    def test_unreachable_at_the_digest(self):
+        self.assert_complete_after_retry(FakeTelegram(fail_from=2), ["Daily digest 2026-12-21"])
+
+    def test_failed_confirmation_question_leaves_nothing_pending(self):
+        self.tick()
+        broken = FakeTelegram(fail_from=1)
+        broken.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
+        with self.assertRaises(alerts.AlertError):
+            self.tick(NOW + timedelta(minutes=1), fake=broken)
+        self.assertEqual(self.state_rows()["pending"], [])
+        self.assertIsNone(self.status(1))
+
+    def test_failed_draft_card_is_sent_next_tick_without_repeats(self):
+        self.tick(NOW.replace(hour=9, minute=5))           # the alert goes out before the digest time
+        broken = FakeTelegram(fail_from=2)                  # digest arrives, its draft card does not
+        with self.assertRaises(alerts.AlertError):
+            self.tick(NOW + timedelta(days=1), fake=broken)
+        self.assertEqual([t.split("\n")[0] for t in broken.texts()], ["Daily digest 2026-12-22"])
+        count = len(self.fake.texts())
+        self.tick(NOW + timedelta(days=1, minutes=1))
+        self.assertEqual([t.split("\n")[0] for t in self.fake.texts()[count:]], ["Draft waiting for review:"])
+        self.tick(NOW + timedelta(days=1, minutes=2))
+        self.assertEqual(len(self.fake.texts()), count + 1)
+
+
+class NoModelTest(Case):
+    def test_a_tick_makes_zero_model_calls(self):
+        import sys
+
+        import cv_judge
+        model_clients = ("run_agent", "openai", "anthropic", "google.genai", "google.generativeai", "ollama")
+        before = {name for name in model_clients if name in sys.modules}
+        with mock.patch.object(cv_judge.ModelJudge, "__init__", side_effect=AssertionError("model judge built")), \
+                mock.patch.object(cv_judge.ModelJudge, "judge", side_effect=AssertionError("model called")):
+            self.tick()                                      # alert, digest, card
+            self.fake.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
+            self.tick(NOW + timedelta(minutes=1))
+            self.fake.tap(self.fake.buttons("Confirm once")[0])
+            self.tick(NOW + timedelta(minutes=2))
+        self.assertEqual(self.status(1), "ready_for_approval")
+        self.assertEqual({name for name in model_clients if name in sys.modules}, before)
+        source = (Path(alerts.__file__)).read_text()
+        self.assertNotIn("ModelJudge", source)
+        # Every outside call went to the fake Telegram; sockets fail in these tests.
+        self.assertEqual({m for m, _ in self.fake.calls}, {"getUpdates", "sendMessage", "answerCallbackQuery"})
+
+
+class SkipTest(Case):
+    def test_skip_removes_the_ad_from_future_digests(self):
+        self.tick()
+        self.fake.tap(self.fake.buttons("Skip")[0])
+        self.tick(NOW + timedelta(minutes=1))
+        self.fake.tap(self.fake.buttons("Confirm once")[0])
+        self.tick(NOW + timedelta(minutes=2))
+        count = len(self.fake.texts())
+        for day in (1, 2):
+            self.tick(NOW + timedelta(days=day))
+        later = "\n".join(self.fake.texts()[count:])
+        self.assertEqual(later.count("Daily digest"), 2)
+        self.assertNotIn("Strong GmbH", later)
+        self.assertNotIn("#1", later)
+        self.assertEqual(later.count("Drafts waiting for your review: none"), 2)
+
+
 class StaleDraftTest(Case):
     def test_draft_moved_on_in_the_hud_leaves_the_phone(self):
         self.tick(NOW.replace(hour=9, minute=5))           # alert sent, no digest yet
@@ -268,7 +369,7 @@ class StaleDraftTest(Case):
                            cv=PRIVATE_CV, now=NOW, status="applied")
         self.tick()
         self.assertFalse([t for t in self.fake.texts() if t.startswith("New strong match")])
-        self.assertFalse(self.fake.buttons("Approve"))
+        self.assertFalse(self.fake.buttons(alerts.APPROVE_LABEL))
 
 
 class NothingCanSubmitTest(Case):
@@ -290,14 +391,14 @@ class NothingCanSubmitTest(Case):
         with closing(tracker.connect(self.career / "career.db")) as db:
             tracker.change(db, 1, approve=lambda line: (True, None), remind=lambda *a: "r1", cancel=lambda r: None,
                            cv=PRIVATE_CV, now=NOW, status="applied")
-        self.fake.tap(self.fake.buttons("Approve")[0])
+        self.fake.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
         self.tick(NOW + timedelta(minutes=1))
         self.assertIn("use the HUD", self.fake.texts()[-1])
         self.assertEqual(self.status(1), "applied")
 
     def test_only_messaging_methods_are_called(self):
         self.tick()
-        self.fake.tap(self.fake.buttons("Approve")[0])
+        self.fake.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
         self.tick(NOW + timedelta(minutes=1))
         self.fake.tap(self.fake.buttons("Confirm once")[0])
         self.tick(NOW + timedelta(minutes=2))
@@ -308,7 +409,7 @@ class NothingCanSubmitTest(Case):
 class PrivacyTest(Case):
     def test_no_cv_data_in_any_message(self):
         self.tick()
-        self.fake.tap(self.fake.buttons("Approve")[0])
+        self.fake.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
         self.fake.text("hello")
         self.fake.text("pause alerts")
         self.fake.text("resume alerts")
@@ -341,7 +442,7 @@ class TokenTest(Case):
         self.assertEqual(code, 2)
         self.assertIn("<token hidden>", stderr.getvalue())
         self.tick()
-        self.fake.tap(self.fake.buttons("Approve")[0])
+        self.fake.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
         self.tick(NOW + timedelta(minutes=1))
         printed = stderr.getvalue() + stdout.getvalue() + "\n".join(self.log) + self.all_outgoing()
         self.assertNotIn(TOKEN, printed)
@@ -406,7 +507,7 @@ class KillSwitchTest(Case):
 
     def test_paused_buttons_write_nothing(self):
         self.tick()
-        self.fake.tap(self.fake.buttons("Approve")[0])
+        self.fake.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
         self.tick(NOW + timedelta(minutes=1))
         self.fake.text("pause alerts")
         self.fake.tap(self.fake.buttons("Confirm once")[0])

@@ -32,6 +32,7 @@ APPROVE_NOTE = "Draft approved on phone; owner sends it"
 SKIP_NOTE = "Skipped on phone"
 # The only statuses a phone action may set. Nothing here can reach "applied".
 PHONE_STATUSES = frozenset({"found", "ready_for_approval"})
+APPROVE_LABEL = "Mark ready (I'll review on laptop)"
 BANDS = {"alert_and_draft": "85-100", "list_with_gaps": "60-84"}
 HELP = 'I understand "pause alerts" and "resume alerts". Drafts come with buttons.'
 LIMIT = 3500  # below Telegram's 4096-character message limit
@@ -40,7 +41,7 @@ STATE = """
 CREATE TABLE IF NOT EXISTS seen (job_id INTEGER PRIMARY KEY, score INTEGER, action TEXT NOT NULL,
     first_seen TEXT NOT NULL, alerted_at TEXT, digested_at TEXT);
 CREATE TABLE IF NOT EXISTS drafts (job_id INTEGER PRIMARY KEY, path TEXT NOT NULL,
-    state TEXT NOT NULL DEFAULT 'waiting', created_at TEXT NOT NULL, decided_at TEXT);
+    state TEXT NOT NULL DEFAULT 'waiting', created_at TEXT NOT NULL, decided_at TEXT, carded_on TEXT);
 CREATE TABLE IF NOT EXISTS pending (token TEXT PRIMARY KEY, kind TEXT NOT NULL, job_id INTEGER,
     line TEXT NOT NULL, expires_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -246,10 +247,11 @@ class Bot:
     def _ask(self, kind, job_id, line):
         token = token_source.token_urlsafe(12)
         expires = self.now + timedelta(minutes=CONFIRM_MINUTES)
-        self.state.execute("INSERT INTO pending VALUES (?, ?, ?, ?, ?)",
-                           (token, kind, job_id, line, expires.isoformat(timespec="seconds")))
         self.send(f"Confirm within {CONFIRM_MINUTES} minutes:\n{line}",
                   [("Confirm once", f"c:{token}"), ("Cancel", f"x:{token}")])
+        # Stored only once the question reached the phone, so a failed send leaves nothing behind.
+        self.state.execute("INSERT INTO pending VALUES (?, ?, ?, ?, ?)",
+                           (token, kind, job_id, line, expires.isoformat(timespec="seconds")))
 
     def _decide(self, token, confirmed):
         row = self.state.execute("DELETE FROM pending WHERE token=? RETURNING *", (token,)).fetchone()
@@ -328,13 +330,20 @@ class Bot:
                 "SELECT job_id FROM seen WHERE action='alert_and_draft' AND alerted_at IS NULL "
                 "AND score >= 85 ORDER BY job_id").fetchall():
             self.send("New strong match. A draft is saved on the laptop for your review.\n\n" + self.card(job_id),
-                      [("Approve", f"a:{job_id}"), ("Skip", f"s:{job_id}")])
+                      [(APPROVE_LABEL, f"a:{job_id}"), ("Skip", f"s:{job_id}")])
             self.state.execute("UPDATE seen SET alerted_at=? WHERE job_id=?",
                                (self.now.isoformat(timespec="seconds"), job_id))
+            # The alert already carries the buttons, so no second card for it today.
+            self.state.execute("UPDATE drafts SET carded_on=? WHERE job_id=?", (self.today.isoformat(), job_id))
 
     def send_digest(self, at):
-        if self.now.time() < at or _get(self.state, "digest_date") == self.today.isoformat():
+        if self.now.time() < at:
             return
+        if _get(self.state, "digest_date") != self.today.isoformat():
+            self._digest()
+        self._draft_cards()
+
+    def _digest(self):
         new = [job_id for (job_id,) in self.state.execute(
             "SELECT job_id FROM seen WHERE action='list_with_gaps' AND digested_at IS NULL "
             "AND score BETWEEN 60 AND 84 ORDER BY score DESC, job_id")]
@@ -355,13 +364,20 @@ class Bot:
                 message = ""
             message = f"{message}\n\n{part}" if message else part
         self.send(message)
-        # Recorded before the draft cards, so one failed card cannot resend the whole digest every minute.
+        # shortcut: a digest longer than one message is resent whole if a later part fails; it is one
+        # message on today's data, so split the record per part only if digests grow that long.
         self.state.executemany("UPDATE seen SET digested_at=? WHERE job_id=?",
                                [(self.now.isoformat(timespec="seconds"), job_id) for job_id in new])
         _set(self.state, "digest_date", self.today.isoformat())
-        for job_id in waiting:
+
+    def _draft_cards(self):
+        """One card a day per waiting draft, each recorded as it is sent, so a failure resends only the rest."""
+        for (job_id,) in self.state.execute(
+                "SELECT job_id FROM drafts WHERE state='waiting' AND carded_on IS NOT ? ORDER BY job_id",
+                (self.today.isoformat(),)).fetchall():
             self.send("Draft waiting for review:\n\n" + self.card(job_id),
-                      [("Approve", f"a:{job_id}"), ("Skip", f"s:{job_id}")])
+                      [(APPROVE_LABEL, f"a:{job_id}"), ("Skip", f"s:{job_id}")])
+            self.state.execute("UPDATE drafts SET carded_on=? WHERE job_id=?", (self.today.isoformat(), job_id))
 
 
 def tick(api_factory, *, career_dir=CAREER_DIR, secrets_path=SECRETS, now=None, log=print):
