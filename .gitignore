@@ -29,3 +29,9 @@
 /research_agent/*
 !/research_agent/*.py
 !/docs/development/HERMES_CAPABILITIES.md
+!/plugins/
+/plugins/*
+!/plugins/jarvis-tracker/
+/plugins/jarvis-tracker/*
+!/plugins/jarvis-tracker/__init__.py
+!/plugins/jarvis-tracker/plugin.yaml

@@ -1,5 +1,147 @@
 # Test results
 
+## 2026-12-16 overnight: the 49 remaining Hermes test files
+
+Run by `~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/run.sh`: one file at a time, one worker, uv on `PATH`, `UV_OFFLINE=1`, temporary `HOME`. It waits below 70 C before each file, pauses the test (SIGSTOP) above 88 C and resumes below 70 C, allows 20 minutes of running time per file and tries a failed or timed-out file once more. Rows are added as files finish; `Time` includes pauses.
+
+| File | Status | Passed | Failed | Errors | Skipped | Time | Max temp | Attempts |
+|---|---|---|---|---|---|---|---|---|
+| `tests/hermes_cli/test_plugins_admission_setter.py` | passed | 6 | 0 | 0 | 0 | 20s | 86 C | 1 |
+| `tests/hermes_cli/test_plugins_auto_update_boundary.py` | passed | 6 | 0 | 0 | 0 | 20s | 74 C | 1 |
+| `tests/hermes_cli/test_plugins_catalog_requires_hermes.py` | passed | 5 | 0 | 0 | 0 | 10s | 57 C | 1 |
+| `tests/hermes_cli/test_plugins_cmd.py` | passed | 52 | 0 | 0 | 0 | 20s | 85 C | 1 |
+| `tests/hermes_cli/test_plugins_cmd_catalog.py` | passed | 42 | 0 | 0 | 0 | 20s | 87 C | 1 |
+| `tests/hermes_cli/test_plugins_cmd_enable_disable_nested.py` | passed | 15 | 0 | 0 | 0 | 20s | 77 C | 1 |
+| `tests/hermes_cli/test_plugins_install_scan.py` | passed | 137 | 0 | 0 | 0 | 20s | 86 C | 1 |
+| `tests/hermes_cli/test_plugins_picker_effective_state.py` | passed | 2 | 0 | 0 | 0 | 10s | 56 C | 1 |
+| `tests/hermes_cli/test_plugins_update_sync.py` | passed | 6 | 0 | 0 | 0 | 10s | 57 C | 1 |
+| `tests/tools/test_execute_code_local_session_approval.py` | passed | 30 | 0 | 0 | 0 | 20s | 83 C | 1 |
+| `tests/tools/test_request_tool_approval.py` | passed | 13 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/tools/test_write_approval.py` | passed | 24 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduled_occurrence.py` | passed | 6 | 0 | 0 | 0 | 20s | 88 C | 1 |
+| `tests/cron/test_scheduler_completion_verification.py` | passed | 3 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduler_cron_session_isolation.py` | passed | 1 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduler_media_voice_flag.py` | passed | 3 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduler_provider.py` | passed | 35 | 0 | 0 | 0 | 10s | 56 C | 1 |
+| `tests/cron/test_scheduler.py` | passed | 90 | 0 | 0 | 0 | 20s | 88 C | 1 |
+| `tests/cron/test_scheduler_session_title_nudge.py` | passed | 5 | 0 | 0 | 0 | 10s | 58 C | 1 |
+| `tests/cron/test_scheduler_shutdown_guard.py` | passed | 3 | 0 | 0 | 0 | 10s | 56 C | 1 |
+| `tests/cron/test_scheduler_storage_retry.py` | passed | 7 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduler_turn_verdict.py` | passed | 10 | 0 | 0 | 0 | 10s | 55 C | 1 |
+| `tests/cron/test_scheduler_wrap_response.py` | passed | 3 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_script_claim_heartbeat.py` | passed | 20 | 0 | 0 | 0 | 20s | 64 C | 1 |
+| `tests/cron/test_sessiondb_init_hang.py` | passed | 10 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_shutdown_interrupt.py` | passed | 25 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_skill_blueprints.py` | passed | 4 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_stale_module_leaf_imports.py` | passed | 1 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_stale_running_recovery.py` | passed | 6 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_suggestions.py` | passed | 16 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_suppressed_session_lifecycle.py` | passed | 18 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_terminal_job_rearm.py` | passed | 14 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_ticker_stall.py` | passed | 7 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_ticker_startup_survival.py` | passed | 4 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_tick_without_gateway.py` | passed | 5 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_timezone.py` | passed | 11 | 0 | 0 | 0 | 10s | 51 C | 1 |
+| `tests/cron/test_transfer_paused_resume.py` | passed | 7 | 0 | 0 | 0 | 10s | 51 C | 1 |
+| `tests/cron/test_unreachable_retry.py` | passed | 7 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_upgrade_module_skew.py` | passed | 5 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_usage_audit_logger.py` | passed | 7 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_warning_delivery_policy.py` | passed | 4 | 0 | 0 | 0 | 10s | 51 C | 1 |
+| `tests/cron/test_warning_execution_outcome.py` | passed | 12 | 0 | 0 | 0 | 10s | 51 C | 1 |
+| `tests/cron/test_warning_transport_contract.py` | passed | 24 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_worker_adoption_contention.py` | passed | 8 | 0 | 0 | 0 | 10s | 53 C | 1 |
+| `tests/cron/test_worktree_maintenance_git.py` | passed | 2 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_worktree_maintenance_isolation.py` | passed | 1 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_worktree_maintenance_once_per_repo.py` | passed | 2 | 0 | 0 | 0 | 10s | 51 C | 1 |
+| `tests/cron/test_worktree_maintenance_one_sweep_at_a_time.py` | passed | 2 | 0 | 0 | 0 | 10s | 52 C | 1 |
+| `tests/cron/test_wrap_response_override.py` | passed | 18 | 0 | 0 | 0 | 10s | 52 C | 1 |
+<!-- overnight rows above -->
+
+Result: all 49 files passed on the first attempt (744 tests passed, 0 failed, 0 errors, 0 skipped, 0 timeouts). No pauses were needed; maximum 88 C. Started 15:08:21, finished 15:18:56 (10 min 35 s, most of it the first cool-down).
+
+Live check before and after (`live-before.txt`, `live-after.txt` in the run folder): live `career.db`, `cron/jobs.json` and `config.yaml` SHA-256 unchanged, installed plugins unchanged, Hermes checkout clean.
+
+With the earlier runs, all 361 targeted files have now passed: `tests/cron`, `tests/approval`, the 36 plugin-loading files and the 14 approval tool files. These cover code this step did not change; the full Hermes suite was not run.
+
+## 2026-12-16 Step 5: application tracker (branch `step5-tracker`)
+
+| Check | Result |
+|---|---|
+| `cd research_agent && python3 -m unittest discover` | 65 run: 64 passed, 1 module skipped (`test_tracker_plugin` needs the Hermes interpreter) |
+| `test_tracker_plugin` with the Hermes test interpreter, temporary `HERMES_HOME` | 8 passed (after the export approval change) |
+| `node router_development/test.cjs` | 21 passed |
+| End-to-end on a fresh copy of the live `career.db` (`hermes_data/career/step5/career.copy.db`), temporary `HERMES_HOME` | Migration kept every existing row; mark applied, shortlist, list, follow-ups, history, summary and export gave the expected tables; one catch-up reminder for 2026-12-23 09:00 |
+| Daily scan code (`~/JARVIS/career/workflow.py`) with a fake job board, on a plain and a migrated copy | Completed on both; tracker rows unchanged |
+| Hermes `tests/cron`, `tests/approval`, plugin and approval tool tests, `-j 2` | Stopped by the 90 C guard at 92 C after 274 of 361 files: 5,634 passed, 0 failed. All of `tests/approval` ran |
+| The 87 files not reached, `-j 1` | Stopped by the guard at 90 C after 2 files: 26 passed, 0 failed |
+| Live checks afterwards | Hermes checkout clean; `cron/jobs.json` last written 09:00 with no tracker reminders; live `career.db` SHA-256 unchanged (`b45423b504b7aca9...`); installed plugins unchanged |
+
+Rule tests (`test_application_tracker.py`): a denied, missing, non-boolean or other non-"yes" approval writes nothing and creates no reminder; the confirmation is one line and is shown before any write; a change made while the owner is deciding is refused; going back needs a note; every status change is logged with a time, also for direct SQL; `applied` makes one reminder 7 days later at 09:00 and leaving it removes the reminder; reading and exporting never write; only the tracker module writes its tables and it imports no network or process modules; the migration only adds, backs up with SHA-256, refuses `career.db` without `--live`, and running it twice changes nothing.
+
+Plugin tests (`test_tracker_plugin.py`): the tool loads and is offered to the HUD's `cli` sessions; only Allow Once writes (deny, session and always answers write nothing); with nobody to ask it writes nothing; approvals `off` plus YOLO still ask; the reminder is an Inbox reminder with `catch_up` and is still due 10 days later.
+
+Run the plugin tests with:
+
+```bash
+cd ~/JARVIS_LIVE/worktrees/step5-tracker/research_agent
+PYTHONPATH=~/JARVIS_LIVE/references/hermes-agent HERMES_DISABLE_LAZY_INSTALLS=1 ~/JARVIS_LIVE/hermes_data/installs/ae0c3c27b3ea3354/test-environment/gen-7145b5ef73aa4f5987334f5c7ee3d312/venv/bin/python -m unittest test_tracker_plugin
+```
+
+The Hermes runs cover code this step did not change. They show that the APIs the tracker relies on behave as tested; they cannot show that Hermes is unbroken. The 85 files not run here were rerun later; see below. The full Hermes suite was not run. Peak temperatures: 86 C in the tracker tests, 92 C in the Hermes run before the guard stopped it.
+
+### Re-run of the 85 unrun Hermes files (fan on overboost, one worker, 90 C guard)
+
+Order: plugin-loading tests, approval tool tests, cron.
+
+| Group | Result |
+|---|---|
+| 36 plugin-loading files | 27 passed. 9 errored in setup only (91 errors, 0 test failures): "the worker contract requires real uv" and `[None, 'lock']`. The test run cleared `PATH`, which hid the existing `uv`. Retried with `uv` on `PATH` and `UV_OFFLINE=1`: the guard stopped it at 90 C before any file finished |
+| 12 approval tool files | 9 passed, 498 tests across the 36 files that passed. Guard stopped at 92 C |
+| 37 cron files | Not started |
+
+Passed (36): `hermes_cli/test_plugins_auto_update.py`, `test_plugins_cadence.py`, `test_plugins_check_updates.py`, `test_plugins_cmd_activation_keys.py`, `test_plugins_cmd_category_discovery.py`, `test_plugins_cmd_git_resolution.py`, `test_plugins_cmd_inspect.py`, `test_plugins_cmd_list.py`, `test_plugins_cmd_remove_bookkeeping.py`, `test_plugins_context.py`, `test_plugins_disable_reaches_gateway.py`, `test_plugins_hub_live_catalog.py`, `test_plugins_hub_perf_guard.py`, `test_plugins_install_provider_notice.py`, `test_plugins_install_reserved_name.py`, `test_plugins_install_scan_block_reason.py`, `test_plugins_install_scan_docstring_prose.py`, `test_plugins_linked_update_hint.py`, `test_plugins_live_notice.py`, `test_plugins_loader.py`, `test_plugins_middleware_chain.py`, `test_plugins_provenance.py`, `test_plugins.py`, `test_plugins_tool_start_and_attribution.py`, `test_plugins_transcription_registration.py`, `test_plugins_tts_registration.py`, `test_plugins_update_all.py`; `tools/test_approval_answer_allowlist.py`, `test_approval_lifecycle_guard_parity.py`, `test_approval_outcome_parity.py`, `test_approval_plugin_hooks.py`, `test_approval_provenance.py`, `test_approval_sensitive_home_writes.py`, `test_async_approval_lease.py`, `test_cli_approval_exec_ask_leak.py`, `test_execute_code_approval_cluster.py`.
+
+Still not passed (49): the 9 plugin files that need `uv` (`test_plugins_admission_setter.py`, `test_plugins_auto_update_boundary.py`, `test_plugins_catalog_requires_hermes.py`, `test_plugins_cmd.py`, `test_plugins_cmd_catalog.py`, `test_plugins_cmd_enable_disable_nested.py`, `test_plugins_install_scan.py`, `test_plugins_picker_effective_state.py`, `test_plugins_update_sync.py`); 3 approval tool files (`test_execute_code_local_session_approval.py`, `test_request_tool_approval.py`, `test_write_approval.py`); 37 cron files from `test_scheduled_occurrence.py` to `test_wrap_response_override.py` in name order.
+
+Live checks afterwards: Hermes checkout clean, `cron/jobs.json` unchanged since 09:00, live `career.db` hash unchanged, installed plugins unchanged.
+
+Fixed on this branch only: four Step 4 tests wrote into an ignored `scratch/` folder that only the `step4-career` worktree has. They now use the system temp folder. `step4-career` still has the old test code.
+
+## 2026-12-16 Step 4: CV matching (branch `step4-career`)
+
+| Check | Result |
+|---|---|
+| `python3 -m unittest test_cv_match` | 33 passed |
+| `python3 -m unittest test_internship_scan` | 1 passed |
+| Matcher on a copy of `career.db` | 141 roles: 129 blocked, 4 unscored, 5 at 60-84 (2 of them blocked), none at 85 or above |
+| Live `career.db` SHA-256 before and after | Unchanged (`2c65ee4f640c55cb...`) |
+| CV evidence lines against the resume text | 32 of 32 verbatim |
+
+### Re-run after the owner's answers
+
+| Check | Result |
+|---|---|
+| `python3 -m unittest test_cv_match test_internship_scan` | 40 passed (six new tests) |
+| Matcher on the same database copy | 141 roles: 129 blocked, 12 unblocked, 4 unscored, none at 85 or above |
+| CV evidence lines against the resume text | 34 of 34 verbatim |
+| Live `career.db` | Not opened by this re-run; its hash differs from the earlier one and its modification time is 09:00, the daily scan |
+
+Score changes (old to new; only #54 changed band, hide to list, and it is blocked):
+
+| Reason | Roles |
+|---|---|
+| CAD tools now `met` | #38 28-33, #40 40-52, #54 48-62, #80 17-22, #88 0-25, #94 24-32, #96 17-27, #100 18-27, #109 0-4, #111 15-20, #117 25-32, #120 19-25, #121 19-25; #102 18-22 (`partly`, other skills missing) |
+| Motion planning `partly` | #17 36-44, #76 40-42, #87 56-59 |
+| Git `partly` | #82 25-27 |
+
+Grade cut-offs are compared by number (owner's choice after first seeing #101 at 68 and #134 at 39), so both are back at 60 and 34: 18 roles differ from the first run.
+
+#67 kept its score: Git went from `missing` to `partly` and SolidWorks Electrical from `partly` to `missing`. No stored ad has a thesis title, so allowing thesis roles changed nothing. Unchanged among those asked about: #35 (78, list), #136 (77, list).
+
+Fixtures are synthetic. The model judge ran only against a mock; no model judged real data. Requirement verdicts were read by eye for ads #35, #87, #101 and #136 only. Blocker decisions were spot-checked against the ad text for the accepted-role-type rows, not for all 141. Peak CPU temperature 89 C, under the 90 C stop; later runs used two cores.
+
+Not tested: real model judge, other companies' ad layouts, a real alert or draft (no role reached 85).
+
 ## 2026-12-16 Step C live tests (installed HUD, restarted backend)
 
 The owner approved Step C after these. "Log" means the local chat history or cron records.

@@ -1,5 +1,125 @@
 # Agent handoff
 
+## 2026-12-16 overnight Hermes test run (step5-tracker)
+
+The script `~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/run.sh` runs the 49 Hermes test files that had not run. Rows go into `TEST_RESULTS.md`; heartbeat, per-file logs and before/after live checks are in the same folder. It changes nothing live, and restarting it skips files already in `results.tsv`.
+
+Stop it early (the test in progress ends within 20 seconds):
+
+```bash
+kill "$(cat ~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/run.pid)"
+```
+
+Status:
+
+```bash
+tail -3 ~/JARVIS_LIVE/backups/overnight-tests/2026-12-16-step5/heartbeat.log
+```
+
+If it is still running at 09:00, the daily scan changes `career.db` and the cron store, so the before/after check will show that change.
+
+## 2026-12-16 Step 5: application tracker (branch `step5-tracker`, not approved, not installed)
+
+Worktree: `~/JARVIS_LIVE/worktrees/step5-tracker`, branched from `step4-career`. The live folder, daily scan, live `career.db`, Hermes checkout, HUD, config and reminders are unchanged. Nothing was merged or pushed.
+
+Built:
+- `research_agent/application_tracker.py`: tables `tracker_applications` (one row per ad) and `tracker_history`, filled by triggers on every status change; rules; reports; CSV export; the migration command. It never creates tables on its own.
+- `plugins/jarvis-tracker/`: one chat tool, `applications` (list, set, history, follow_ups, summary, export). Every `set` and every `export` needs a one-line Allow Once. No other answer writes, and approvals `off` or YOLO mode do not skip it.
+
+Rules as built:
+- Statuses in order: found, shortlisted, drafted, ready_for_approval, applied, interview, offer; then rejected and withdrawn. A note is needed to move to an earlier one, or to leave rejected or withdrawn. Forward skips are allowed.
+- `applied` sets a follow-up 7 days later with one literal Inbox reminder at 09:00, delivered late if the laptop was off (`catch_up`). Any status change removes it.
+- The match score, band and blocker flag are computed with the Step 4 matcher and `hermes_data/career/step4/cv_facts.json` and stored when the ad is first tracked.
+- "Not acted on" means an active ad with no row, or status `found`. Blocked ads in the 60-84 band are counted, not listed.
+
+Phrases for the HUD (AUTO or SMART mode; LOCAL mode has no tools): "list my applications", "mark #35 applied", "what is waiting for a follow-up", "show history for #35", "give me the application summary", "export my applications".
+
+### Waiting for the owner's approval
+
+Run these in order, not around 09:00 when the scan writes to the database.
+
+1. Commit the uncommitted GitHub backup note in the main checkout, then merge. This also merges all of Step 4 (CV matching), which `step5-tracker` is built on and which has no separate approval yet. Both branches add sections at the top of `HANDOFF.md` and `TEST_RESULTS.md`, so expect to keep both sides there.
+
+```bash
+git -C ~/JARVIS_LIVE commit -m "Record the GitHub backup remotes" docs/development/HANDOFF.md
+git -C ~/JARVIS_LIVE merge step5-tracker
+```
+
+2. Migrate the live database. It backs up the database into `backups/tracker-migration-<time>/`, writes the SHA-256 before, of the backup and after into `sha256.txt` there, and only adds tables and triggers.
+
+```bash
+cd ~/JARVIS_LIVE/research_agent && python3 application_tracker.py migrate --db ~/JARVIS_LIVE/hermes_data/career/career.db --backup-dir ~/JARVIS_LIVE/backups --live
+```
+
+3. Install the tool as a link (a copy would not find the tracker code), then add `- jarvis-tracker` under `plugins.enabled` in `hermes_data/config.yaml` (back the file up first).
+
+```bash
+ln -s ~/JARVIS_LIVE/plugins/jarvis-tracker ~/JARVIS_LIVE/hermes_data/plugins/jarvis-tracker
+```
+
+4. Restart the gateway.
+
+```bash
+~/JARVIS_LIVE/start_hermes.sh --profile default gateway restart --detach
+```
+
+```bash
+~/JARVIS_LIVE/start_hermes.sh --profile default gateway ensure --json
+```
+
+Undo: remove the link and the config line and restart. The added tables can stay; nothing else reads them.
+
+### Not verified
+
+- Whether the live model picks the right action from plain language: no model ran (no cloud calls).
+- The approval card and tables in the installed HUD, and a real reminder arriving.
+- The full Hermes suite (about 9,300 files); see `TEST_RESULTS.md`.
+- The tool asks before every write, but it guards only itself. The model has no terminal and its file tools stay in the workspace; `computer_use` is enabled and relies on its own approvals.
+
+### Owner decisions (2026-12-16)
+
+- The CSV export asks for Allow Once like every other workspace write; a denied export writes nothing.
+- Tracker rows and match scores may go to the cloud model. CV text, phone, email and address must not. The tool's replies contain only ad numbers, company, ad title, scores, statuses, dates and the owner's own notes; a test checks that no CV line appears in them. Notes and CV version are whatever the owner types.
+
+### Choices to accept or change
+
+- The status order, including `offer` before `rejected` and `withdrawn`.
+
+## 2026-12-16 Step 4: CV-to-job matching (branch `step4-career`, not approved)
+
+This exists only on branch `step4-career`, checked out at `~/JARVIS_LIVE/worktrees/step4-career`. The live folder, daily job, config and live `career.db` were not changed. Nothing was pushed or sent.
+
+Built in `research_agent/`: `cv_match.py` (requirement split, blockers, score, bands, outputs, CLI), `cv_judge.py` (keyword judge used now; model judge behind the same interface, tested with a mock, no provider connected), `test_cv_match.py`.
+
+Private, ignored by Git, in `hermes_data/career/step4/`: `cv_facts.json` (verbatim resume lines and the owner's answers), `build_cv_facts.py`, `career.copy.db`, `out/scores.csv`, `out/judgements.csv` (every requirement with its verdict and resume line), `out/missing_skills.csv`, `out/alerts.txt`, `out/drafts/`. `out_v1/` is the run before the owner's answers.
+
+Result on 141 stored ads after the owner's answers: 129 blocked (almost all because the title is not an internship, working-student or thesis role), 4 unscored, no role at 85 or above. 12 unblocked, the same as before: #35 (78), #136 (77), #101 (60) at 60-84; #87 (59) just under. 18 roles changed score (listed in `TEST_RESULTS.md`); one changed band (#54, blocked, hide to list).
+
+Behaviour choices: `met` counts 1, `partly` counts 0.5, `missing` 0; a blocked role keeps its score but its action is `blocked`; no requirements means `unscored`, never 100; a skill listed on the resume but shown in no project is `partly` unless the owner marked it `met` (`met_skills` in the private facts file).
+
+Owner answers applied (2026-12-16): all earlier confirm items are answered. CAD through the listed CAD tools is `met`; C++ and ROS 1 stay `partly` (owner confirms experience, no project evidence now; no project details were added); MoveIt or inverse kinematics give motion planning `partly`; a GitHub link gives Git `partly`; thesis titles are accepted and the date, enrolment and German checks still apply. A grade cut-off is compared by number against the best resume grade (owner's choice). Claude Code chose one rule the owner can change: `SolidWorks Electrical`, `E-CAD`, `GitHub Actions` and `GitLab CI` earn no credit from CAD tools or a GitHub link.
+
+Uncertain:
+- Scores come from a keyword judge and are provisional. Anything outside its vocabulary, including soft skills, counts as missing (see the `unchecked` column), so scores lean low. It can also lean high: it matches terms, not the whole sentence (in #35, a machine-learning project "where you designed the evaluation" counts as met from one YOLO line), and a generic wording match briefly gave one role a false 90 during review.
+- The requirement parser was tuned on the stored ads from four companies. Other layouts are untested.
+- Alerts are a text file and drafts only quote resume lines. No notification or cron wiring.
+
+Build note: Codex wrote the first version and ran out of workspace credits before finishing; Claude Code reviewed, fixed and tested it. The resume was not given to Codex, but the task brief's example held some profile values (language levels, current grade, degree level and field, availability). Codex's command log shows no access to the resume, `cv_facts.json` or the database.
+
+Next steps:
+1. Owner: check the rule above; to change an answer, edit `build_cv_facts.py` and run it with `python3 -I`.
+2. Owner: read ads #35, #136, #101, #87 and check their rows in `out/judgements.csv`. The database copy dates from before the 09:00 scan of 2026-12-16; refresh the copy to include newer ads.
+3. Owner decides whether resume lines may go to a cloud model; if yes, connect `ModelJudge` to the GPT route and compare both judges on those ads.
+4. After approval: merge `step4-career`, then call the matcher from the daily scan on a copy of the database.
+
+Rerun (the output folder must be empty or new):
+
+```bash
+cd ~/JARVIS_LIVE/worktrees/step4-career/research_agent
+D=~/JARVIS_LIVE/hermes_data/career/step4
+python3 cv_match.py --db $D/career.copy.db --cv $D/cv_facts.json --out $D/out-new
+```
+
 ## 2026-12-16 GitHub backup prepared, not pushed
 
 Each repo has a new remote `backup` over SSH (`git remote -v` shows the URLs); existing remotes are unchanged. The account name in the URLs was taken from the owner's resume link: confirm it with `ssh -T git@github.com`. Claude Code did not push, use the SSH key or contact GitHub, so private and empty are the owner's statement. The owner also disabled Actions on `jarvis-hermes` and `jarvis-hud`.
