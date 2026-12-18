@@ -1,5 +1,29 @@
 # Agent handoff
 
+## 2026-12-16 GitHub backup prepared, not pushed
+
+Each repo has a new remote `backup` over SSH (`git remote -v` shows the URLs); existing remotes are unchanged. The account name in the URLs was taken from the owner's resume link: confirm it with `ssh -T git@github.com`. Claude Code did not push, use the SSH key or contact GitHub, so private and empty are the owner's statement. The owner also disabled Actions on `jarvis-hermes` and `jarvis-hud`.
+
+| Local repo | GitHub repo | Branches to push |
+|---|---|---|
+| `~/JARVIS_LIVE` | `jarvis-live` | `codex/development-continuity`, `step4-career` |
+| `references/hermes-agent` | `jarvis-hermes` | `main` |
+| `interfaces/jarvis-hud` | `jarvis-hud` | `jarvis-hud`, `main` |
+
+The owner runs, without force and without tags:
+
+```bash
+git -C ~/JARVIS_LIVE push backup codex/development-continuity step4-career
+git -C ~/JARVIS_LIVE/references/hermes-agent push backup main
+git -C ~/JARVIS_LIVE/interfaces/jarvis-hud push backup jarvis-hud main
+```
+
+Verify by bare-cloning each backup into a temporary folder and comparing `git rev-parse <branch>` with the local repo.
+
+Secret scan on 2026-12-16 of the commits not from upstream (13 root, 3 Hermes, 4 HUD): no secret patterns, risky file names, owner name or personal email address found. Upstream Hermes history was not scanned.
+
+Not backed up: tags, `refs/checkpoints/*`, and everything Git ignores, including `hermes_data/` (config, memory, conversations, login tokens, CV files and career database), `backups/` and the installed HUD package.
+
 ## 2026-12-16 Step C approved after the live tests
 
 The owner tested Step C live and approved it. Results are in [TEST_RESULTS.md](TEST_RESULTS.md).
@@ -11,7 +35,7 @@ The owner tested Step C live and approved it. Results are in [TEST_RESULTS.md](T
 - Undo (not tried): revert `16f9dbc582`, restore the Step C config backup, restart the gateway.
 - Open: the live outside-workspace request was refused by the model without calling a file tool, so the lock itself has automated and isolated-gateway evidence only.
 - Open: `ARCHITECTURE.md`, `DEVELOPMENT_STATE.md` and `DECISIONS.md` have no Step C entry.
-- Open: nothing is pushed. The GitHub backup waits for the owner's SSH access and username.
+- Open at the time: nothing was pushed (see the GitHub backup section above).
 
 ## 2026-12-15 Step A approved after the live test
 
