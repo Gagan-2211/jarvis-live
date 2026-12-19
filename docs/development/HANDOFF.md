@@ -1,6 +1,43 @@
 # Agent handoff
 
-## 2026-12-19 Step 6: phone alerts and daily batch approval (branch `step6-alerts`, prepared only)
+## 2026-12-19 Step 6 installed, alerts off (owner approved each step)
+
+From 01:28 to 01:35 the owner approved each step one at a time. Nothing was pushed, and the gateway was not restarted.
+
+1. **Merge.** `codex/development-continuity` fast-forwarded to `abf4a65` (Step 6), then to `abede18` (audit fixes from branch `step6-fixes`). The fixes:
+   - the digest skips ads you have acted on
+   - a broken `settings.json` stays off with one line of output
+   - ads are scored again after `cv_facts.json` changes
+2. **Wrapper.** `hermes_data/scripts/phone_alerts.py`. A dry run with the Hermes Python printed nothing and did nothing.
+3. **Cron job.** `phone-alerts`, ID `550244dd1dd0`: `* * * * *`, `--no-agent`, `--deliver local`, grace 0. The first run (01:34:08) was a silent success. The launcher's dependency sync reported "already in sync".
+4. **Settings.** `hermes_data/career/step6/settings.json` contains `{"enabled": false, "digest_time": "09:15"}`. The 01:35:08 run read it and stayed silent: nothing read from Telegram, nothing sent, no `alerts.db`.
+
+After each step these were unchanged:
+- `career.db`: `a591d83d…`. It changed at 01:21:57, before the install, when you shortlisted #101 in the HUD with Allow once.
+- The 09:00 scan job's definition and scripts.
+- The tracker's reads.
+
+`~/.config/jarvis/telegram.json` exists with mode 600, and the Step 6 loader accepts its format.
+
+The running gateway still has the tracker code from its last start. The note-history change in `application_tracker.py` takes effect at the next restart.
+
+Turn alerts on (owner's decision). The digest waits until 09:15. Earlier ticks only score ads and answer the phone.
+
+```bash
+sed -i 's/"enabled": false/"enabled": true/' ~/JARVIS_LIVE/hermes_data/career/step6/settings.json
+```
+
+Remove Step 6 entirely:
+
+```bash
+~/JARVIS_LIVE/start_hermes.sh --profile default cron remove 550244dd1dd0
+rm ~/JARVIS_LIVE/hermes_data/scripts/phone_alerts.py
+rm -r ~/JARVIS_LIVE/hermes_data/career/step6
+```
+
+Not verified yet: a real Telegram call and the buttons on a phone.
+
+## 2026-12-19 Step 6: phone alerts and daily batch approval (installed 2026-12-19 with alerts off, see above)
 
 Worktree: `~/JARVIS_LIVE/worktrees/step6-alerts`, branched from `codex/development-continuity` at `c184f61`. Nothing was installed, merged or pushed, and no network call was made. Telegram was never contacted: every test uses a fake.
 
@@ -97,7 +134,7 @@ These come after you approve installing Step 6, in your own terminal.
    The last line must show `-rw-------` and your user.
 5. **If the token ever leaks**, send `/revoke` to BotFather and repeat step 4.
 
-### Waiting for the owner's approval (none of this has run)
+### Install steps (done 2026-12-19, kept for reference)
 
 Do these one at a time, not around 09:00, and only after the steps above.
 
