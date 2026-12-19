@@ -1,0 +1,5 @@
+name: jarvis-whatsnew
+version: 1.0.0
+description: "What's new, on request: new matches, overdue follow-ups, German words due, next project task."
+provides_tools:
+  - whats_new

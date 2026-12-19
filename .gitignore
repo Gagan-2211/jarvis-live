@@ -43,3 +43,7 @@
 /plugins/jarvis-mentor/*
 !/plugins/jarvis-mentor/__init__.py
 !/plugins/jarvis-mentor/plugin.yaml
+!/plugins/jarvis-whatsnew/
+/plugins/jarvis-whatsnew/*
+!/plugins/jarvis-whatsnew/__init__.py
+!/plugins/jarvis-whatsnew/plugin.yaml

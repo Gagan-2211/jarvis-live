@@ -16,7 +16,7 @@ import sqlite3
 import unicodedata
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from cv_judge import KeywordJudge
@@ -29,7 +29,6 @@ STATUSES = (
 RANK = {status: rank for rank, status in enumerate(STATUSES[:7])} | {"rejected": 7, "withdrawn": 7}
 CLOSED = {"rejected", "withdrawn"}
 FOLLOW_UP_DAYS = 7
-REMINDER_AT = time(9, 0)
 
 SCHEMA = f"""
 BEGIN IMMEDIATE;
@@ -156,9 +155,9 @@ def plan(db, job_id, *, status=None, note=None, cv_version=None, follow_up=None,
         new_follow_up, next_date = False, current["next_follow_up"] if current else None
     parts = [f"status {old or 'not tracked'} -> {status}" if changed else f"status stays {status}"]
     if new_follow_up:
-        parts.append(f"reminder {next_date} {REMINDER_AT:%H:%M}")
+        parts.append(f"follow-up {next_date}")
     elif current and current["next_follow_up"] and not next_date:
-        parts.append("reminder removed")
+        parts.append("follow-up removed")
     if cv_version:
         parts.append(f'CV "{cv_version}"')
     if note:
@@ -204,10 +203,10 @@ def _write(db, change, job, ad, cv, today, now):
         raise
 
 
-def change(db, job_id, *, approve, remind, cancel, cv=None, now=None, **fields):
-    """Plan, ask the owner, write, then keep the one follow-up reminder in step.
+def change(db, job_id, *, approve, cancel, cv=None, now=None, **fields):
+    """Plan, ask the owner, write. A follow-up is a date in the tracker to ask about; no reminder is made.
 
-    approve(line) -> (bool, message); remind(text, iso_time, name) -> reminder id; cancel(reminder id).
+    approve(line) -> (bool, message); cancel(reminder id) removes a reminder left from before 2026-12-19.
     """
     now = now or datetime.now().astimezone()
     today = now.date()
@@ -227,17 +226,6 @@ def change(db, job_id, *, approve, remind, cancel, cv=None, now=None, **fields):
         except Exception as error:  # the status is saved; say what is left over
             result["warning"] = f"The old reminder {reminder} could not be removed: {error}"
         reminder = None
-    if planned.new_follow_up:
-        title = f"#{job_id} {clean(job['company'], 40)}, {clean(ad.get('title'), 60)}"
-        applied = db.execute("SELECT applied_at FROM tracker_applications WHERE job_id=?", (job_id,)).fetchone()[0]
-        state = (f"You marked it applied on {applied[:10]}. If it is still applied, check on it."
-                 if planned.status == "applied" else f"Its status was {planned.status}.")
-        # The reminder time carries the local offset of that day, not today's.
-        when = datetime.combine(date.fromisoformat(planned.follow_up), REMINDER_AT).astimezone()
-        try:
-            reminder = remind(f"Follow up on {title}. {state}", when.isoformat(), f"Follow up #{job_id}")
-        except Exception as error:  # the status is saved; the follow-up date still lists it
-            result["warning"] = f"The status is saved but the reminder was not created: {error}"
     db.execute("UPDATE tracker_applications SET reminder_id=? WHERE job_id=?", (reminder, job_id))
     return result
 

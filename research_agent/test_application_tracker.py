@@ -36,19 +36,14 @@ def make_db(folder):
 
 
 class Owner:
-    """Stands in for the approval prompt and the reminder store."""
+    """Stands in for the approval prompt; reminders holds any reminder left from before 2026-12-19."""
 
     def __init__(self, answer=True):
-        self.answer, self.asked, self.reminders, self.count = answer, [], {}, 0
+        self.answer, self.asked, self.reminders = answer, [], {}
 
     def approve(self, line):
         self.asked.append(line)
         return self.answer, None
-
-    def remind(self, text, when, name):
-        self.count += 1
-        self.reminders[f"r{self.count}"] = (text, when, name)
-        return f"r{self.count}"
 
 
 class Case(unittest.TestCase):
@@ -64,7 +59,7 @@ class Case(unittest.TestCase):
 
     def change(self, job_id=1, *, owner=None, now=NOW, **fields):
         owner = owner or self.owner
-        return tracker.change(self.db, job_id, approve=owner.approve, remind=owner.remind,
+        return tracker.change(self.db, job_id, approve=owner.approve, 
                               cancel=owner.reminders.pop, cv=CV, now=now, **fields)
 
     def row(self, job_id=1):
@@ -95,7 +90,7 @@ class ApprovalTest(Case):
         self.change(3, status="applied", note="sent by me\nyesterday", cv_version="v2")
         line, = self.owner.asked
         self.assertNotIn("\n", line)
-        for part in ("#3", "not tracked -> applied", "reminder 2026-12-23 09:00", 'CV "v2"',
+        for part in ("#3", "not tracked -> applied", "follow-up 2026-12-23", 'CV "v2"',
                      'note "sent by me yesterday"'):
             self.assertIn(part, line)
 
@@ -107,7 +102,7 @@ class ApprovalTest(Case):
             return True, None
 
         with self.assertRaisesRegex(tracker.TrackerError, "changed while"):
-            tracker.change(self.db, 1, approve=approve, remind=self.owner.remind,
+            tracker.change(self.db, 1, approve=approve, 
                            cancel=self.owner.reminders.pop, cv=CV, now=NOW, status="applied")
         self.assertEqual(self.row()["status"], "drafted")
 
@@ -191,47 +186,37 @@ class RulesTest(Case):
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM tracker_applications").fetchone()[0], 1)
 
 
-class ReminderTest(Case):
-    def test_applied_makes_one_reminder_seven_days_later(self):
-        self.change(status="applied")
-        (key, (text, when, name)), = self.owner.reminders.items()
-        self.assertEqual(datetime.fromisoformat(when).replace(tzinfo=None), datetime(2026, 12, 23, 9, 0))
-        self.assertIn("If it is still applied, check on it.", text)
-        self.assertEqual((name, self.row()["reminder_id"], self.row()["next_follow_up"]),
-                         ("Follow up #1", key, "2026-12-23"))
+class FollowUpTest(Case):
+    """Follow-ups are dates to ask about. Since 2026-12-19 no reminder is created."""
 
-    def test_leaving_applied_removes_the_reminder(self):
+    def test_applied_sets_a_follow_up_date_and_makes_no_reminder(self):
+        self.change(status="applied")
+        self.assertEqual(self.owner.reminders, {})
+        self.assertEqual((self.row()["reminder_id"], self.row()["next_follow_up"]), (None, "2026-12-23"))
+        self.assertIn("follow-up 2026-12-23", self.owner.asked[-1])
+
+    def test_leaving_applied_clears_the_date(self):
         for status in ("interview", "rejected", "withdrawn", "offer"):
             with self.subTest(status=status):
                 self.db.execute("DELETE FROM tracker_applications")
                 self.change(status="applied")
                 self.change(status=status)
-                self.assertEqual(self.owner.reminders, {})
                 self.assertEqual((self.row()["reminder_id"], self.row()["next_follow_up"]), (None, None))
 
-    def test_no_reminder_for_other_statuses_and_a_note_keeps_it(self):
-        self.change(status="drafted")
-        self.assertEqual(self.owner.reminders, {})
+    def test_a_note_keeps_the_date_and_moving_it_keeps_the_applied_date(self):
         self.change(status="applied")
-        before = dict(self.owner.reminders)
         self.change(note="they confirmed receipt")
-        self.assertEqual(self.owner.reminders, before)
-
-    def test_moving_the_date_replaces_the_reminder_and_keeps_the_applied_date(self):
-        self.change(status="applied")
+        self.assertEqual(self.row()["next_follow_up"], "2026-12-23")
         self.change(follow_up="2027-01-04", now=NOW + timedelta(days=3))
-        (text, when, _), = self.owner.reminders.values()
-        self.assertIn("applied on 2026-12-16", text)
-        self.assertTrue(when.startswith("2027-01-04T09:00"))
+        self.assertEqual((self.row()["next_follow_up"], self.row()["applied_at"]), ("2027-01-04", NOW.isoformat()))
 
-    def test_a_failed_reminder_keeps_the_status_and_says_so(self):
-        def fail(*_):
-            raise OSError("cron store is locked")
-
-        result = tracker.change(self.db, 1, approve=self.owner.approve, remind=fail,
-                                cancel=self.owner.reminders.pop, cv=CV, now=NOW, status="applied")
-        self.assertIn("reminder was not created", result["warning"])
-        self.assertEqual((self.row()["status"], self.row()["next_follow_up"]), ("applied", "2026-12-23"))
+    def test_an_old_reminder_is_removed_when_the_status_moves_on(self):
+        self.change(status="applied")
+        self.db.execute("UPDATE tracker_applications SET reminder_id='old' WHERE job_id=1")
+        removed = []
+        tracker.change(self.db, 1, approve=self.owner.approve, cancel=removed.append, cv=CV, now=NOW,
+                       status="interview")
+        self.assertEqual((removed, self.row()["reminder_id"]), (["old"], None))
 
     def test_waiting_list_says_what_is_due(self):
         self.change(status="applied")

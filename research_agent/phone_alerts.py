@@ -129,6 +129,8 @@ def read_settings(folder):
         return False, DIGEST_AT, f"{path} is not valid JSON"
     if not isinstance(data, dict) or not isinstance(data.get("enabled"), bool):
         return False, DIGEST_AT, f'{path} needs "enabled": true or false'
+    if data.get("digest") is False:  # instant 85+ alerts only; ask "what's new" for the rest
+        return data["enabled"], None, None
     try:
         hour, minute = map(int, str(data.get("digest_time", "09:15")).split(":"))
         at = time(hour, minute)
@@ -300,7 +302,7 @@ class Bot:
             result = tracker.change(
                 self.db, job_id, approve=lambda line: (line == row["line"], "The application changed since you "
                                                        "were asked. Nothing was written."),
-                remind=_never, cancel=_never, cv=self.cv, now=self.now, **self.fields(job_id, action))
+                cancel=_never, cv=self.cv, now=self.now, **self.fields(job_id, action))
         except tracker.TrackerError as error:
             return self.send(f"{error} Nothing was written.")
         self.state.execute("UPDATE drafts SET state=?, decided_at=? WHERE job_id=?",
@@ -380,7 +382,7 @@ class Bot:
             self.state.execute("UPDATE drafts SET carded_on=? WHERE job_id=?", (self.today.isoformat(), job_id))
 
     def send_digest(self, at):
-        if self.now.time() < at:
+        if at is None or self.now.time() < at:
             return
         if _get(self.state, "digest_date") != self.today.isoformat():
             self._digest()

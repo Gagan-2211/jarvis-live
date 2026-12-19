@@ -1,5 +1,20 @@
 # Agent handoff
 
+## 2026-12-19 No timed reminders: JARVIS speaks only when asked (branch `step9-quiet`)
+
+The owner decided that JARVIS should not start conversations on a timer. Changes:
+
+1. **German and project reminders removed.** The 19:00 German job (`0a5799fc0de4`) and the Sunday 18:00 project job (`48b490d1cc8d`) go, with their wrapper scripts. The `remind` functions in `german_tutor.py` and `project_mentor.py` are left in place but nothing runs them.
+2. **Daily digest off.** `"digest": false` in `hermes_data/career/step6/settings.json` turns the 09:15 digest, and its daily draft cards, off. Instant alerts for 85+ matches still go out with their buttons. Without the key, the digest behaves as before.
+3. **No follow-up reminders.** Marking an application applied still sets a follow-up date 7 days later (shown in the confirmation as "follow-up <date>"), but no reminder job is created. Ask "what's waiting for a follow-up" or "what's new". Old reminders are still removed when the status moves on; none exist on the live database.
+4. **New tool `whats_new`** (plugin `plugins/jarvis-whatsnew/`, logic in `research_agent/whats_new.py`). Ask "what's new" any time for:
+   - new 60-84 matches since you last asked (the first ask covers the last week), leaving out ads you have acted on and blocked ads
+   - applications past their follow-up date
+   - German words due today
+   - the next open milestone of the most recently active project
+
+   It uses no model, reads `career.db`, `german.db` and the project notes read-only, and writes only `hermes_data/whatsnew/state.json` (the time of the last ask, mode 600, no link).
+
 ## 2026-12-19 Step 8 installed (03:00-03:02, owner pre-approved the install)
 
 1. **Merge:** fast-forward to `882cf42`.

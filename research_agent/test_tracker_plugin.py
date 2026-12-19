@@ -11,7 +11,6 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
-from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -100,23 +99,18 @@ class PluginTest(unittest.TestCase):
         config = json.loads((Path(HOME.name) / "config.yaml").read_text())
         self.assertIn("applications", _get_platform_tools(config, "cli"))
 
-    def test_allow_once_sets_applied_and_makes_a_catch_up_inbox_reminder(self):
+    def test_allow_once_sets_applied_with_a_follow_up_date_and_no_reminder(self):
         cards = self.owner("once", "once")
         result = self.call(action="set", job_id=1, status="applied")
         self.assertTrue(result["success"], result)
         self.assertEqual(self.status(), [(1, "applied")])
         self.assertIn("not tracked -> applied", cards[0]["command"])
+        self.assertIn("follow-up", cards[0]["command"])
         self.assertEqual(len(cards[0]["command"].splitlines()), 1)
         self.assertFalse(cards[0]["allow_session"] or cards[0]["allow_permanent"])
-        reminder, = jobs.list_jobs(include_disabled=True)
-        self.assertEqual((reminder["deliver"], reminder["catch_up"], reminder["prompt"] or None), ("inbox", True, None))
-        self.assertIn("If it is still applied, check on it.", reminder["reminder_text"])
-        # The laptop was off on the day: the reminder is still due three days later.
-        later = jobs._hermes_now() + timedelta(days=10)
-        with mock.patch.object(jobs, "_hermes_now", return_value=later):
-            self.assertEqual([job["id"] for job in jobs.get_due_jobs()], [reminder["id"]])
+        self.assertEqual(jobs.list_jobs(include_disabled=True), [])          # no timed reminder
+        self.assertIn("applied", self.call(action="follow_ups")["table"])   # the date is there to ask about
         self.assertTrue(self.call(action="set", job_id=1, status="interview")["success"])
-        self.assertEqual(jobs.list_jobs(include_disabled=True), [])
 
     def test_every_other_answer_writes_nothing(self):
         for answer in ("deny", "session", "always"):

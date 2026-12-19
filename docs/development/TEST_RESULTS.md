@@ -1,5 +1,26 @@
 # Test results
 
+## 2026-12-19 No timed reminders (branch `step9-quiet`, offline)
+
+Cores 0-1 with `nice`. One reading of 91 C came before a test run of under a second; work then paused until the CPU was below 80 C.
+
+| Command | Result |
+|---|---|
+| `cd research_agent && python3 -m unittest discover -p 'test_*.py'` | 142 run: 137 passed, 5 modules skipped (they need the Hermes interpreter) |
+| `test_whatsnew_plugin`, `test_mentor_plugin`, `test_german_plugin` with the Hermes test interpreter (each in its own process) | 1, 3 and 3 passed |
+| `test_tracker_plugin test_cron_no_agent` with the Hermes test interpreter | 9 passed |
+
+New or changed tests:
+- **Tracker `FollowUpTest`:** applied sets the date with no reminder, leaving applied clears it, a note keeps it, moving it keeps the applied date, and an old reminder is removed when the status moves on.
+- **The tracker plugin test:** Allow once on applied creates no cron job, and the follow-up list shows the application.
+- **`DigestOffTest`:** with `"digest": false`, three days of ticks send only the one instant 85+ alert.
+- **`test_whats_new.py`** (5 tests):
+  - the first ask covers a week; new, unacted, unblocked, active 60-84 ads only
+  - the second ask shows only newer ads
+  - overdue follow-ups, German words due and the next project milestone
+  - only `state.json` is written, and the sources are byte-identical
+  - a link at the state file is refused
+
 ## 2026-12-19 Step 8 project mentor (branch `step8-mentor`, offline)
 
 Cores 0-1 with `nice`, maximum 88 C sampled. The model is a fake, and sockets are blocked.

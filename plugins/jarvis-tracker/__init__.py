@@ -49,19 +49,11 @@ def _approve(line):
     return decision.get("approved") is True, decision.get("message")
 
 
-def _remind(text, when, name):
-    """The same literal Inbox reminder the cron tool makes, but delivered late if the laptop was off."""
-    from cron.scheduler import create_job_with_scheduler_registration
-
-    return create_job_with_scheduler_registration(
-        prompt=None, deliver="inbox", reminder_text=text, schedule=when, name=name, catch_up=True)["id"]
-
-
 def _cancel(reminder_id):
     from cron.jobs import remove_job
     from tools.cronjob_tools import _notify_provider_jobs_changed_safe
 
-    # Silent when the reminder already fired. The notice matters only for an external cron provider.
+    # Only reminders made before 2026-12-19 can exist. Silent when the reminder already fired. The notice matters only for an external cron provider.
     if remove_job(reminder_id):
         _notify_provider_jobs_changed_safe()
 
@@ -81,7 +73,7 @@ def _run(args):
     with closing(tracker.connect(get_hermes_home() / "career" / "career.db")) as db:
         if action == "set":
             fields = {key: args.get(key) for key in ("status", "note", "cv_version", "follow_up")}
-            return tracker.change(db, job_id, approve=_approve, remind=_remind, cancel=_cancel,
+            return tracker.change(db, job_id, approve=_approve, cancel=_cancel,
                                   cv=_cv_facts(), **fields)
         if action == "export":
             from hermes_cli.hud_policy import load_hud_policy

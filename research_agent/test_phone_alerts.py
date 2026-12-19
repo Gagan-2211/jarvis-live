@@ -246,7 +246,7 @@ class ApprovalTest(Case):
     def test_change_between_ask_and_confirm_is_refused(self):
         self.start()
         with closing(tracker.connect(self.career / "career.db")) as db:
-            tracker.change(db, 1, approve=lambda line: (True, None), remind=alerts._never, cancel=alerts._never,
+            tracker.change(db, 1, approve=lambda line: (True, None), cancel=alerts._never,
                            cv=PRIVATE_CV, now=NOW, status="shortlisted")
         self.fake.tap(self.fake.buttons("Confirm once")[0])
         self.tick(NOW + timedelta(minutes=2))
@@ -355,7 +355,7 @@ class SkipTest(Case):
 class AuditFixTest(Case):
     def set_status(self, job_id, status, note=None):
         with closing(tracker.connect(self.career / "career.db")) as db:
-            tracker.change(db, job_id, approve=lambda line: (True, None), remind=alerts._never,
+            tracker.change(db, job_id, approve=lambda line: (True, None), 
                            cancel=alerts._never, cv=PRIVATE_CV, now=NOW, status=status, note=note)
 
     def test_digest_skips_ads_already_acted_on(self):
@@ -429,11 +429,23 @@ class AuditFixTest(Case):
             self.assertIn("CV facts changed", state.execute("SELECT event FROM events").fetchall()[-1][0])
 
 
+class DigestOffTest(Case):
+    def test_digest_off_keeps_instant_alerts(self):
+        (self.career / "step6" / "settings.json").write_text(json.dumps({"enabled": True, "digest": False}))
+        for day in range(3):
+            self.tick(NOW + timedelta(days=day))
+        texts = self.fake.texts()
+        self.assertEqual([t.split("\n")[0] for t in texts],
+                         ["New strong match. A draft is saved on the laptop for your review."])
+        self.assertFalse([t for t in texts if t.startswith(("Daily digest", "Draft waiting"))])
+        self.assertEqual(self.log, [])
+
+
 class StaleDraftTest(Case):
     def test_draft_moved_on_in_the_hud_leaves_the_phone(self):
         self.tick(NOW.replace(hour=9, minute=5))           # alert sent, no digest yet
         with closing(tracker.connect(self.career / "career.db")) as db:
-            tracker.change(db, 1, approve=lambda line: (True, None), remind=lambda *a: "r1", cancel=lambda r: None,
+            tracker.change(db, 1, approve=lambda line: (True, None), cancel=lambda r: None,
                            cv=PRIVATE_CV, now=NOW, status="applied")
         self.tick()
         digest = [t for t in self.fake.texts() if t.startswith("Daily digest")][0]
@@ -442,7 +454,7 @@ class StaleDraftTest(Case):
 
     def test_already_applied_strong_ad_gets_no_alert(self):
         with closing(tracker.connect(self.career / "career.db")) as db:
-            tracker.change(db, 1, approve=lambda line: (True, None), remind=lambda *a: "r1", cancel=lambda r: None,
+            tracker.change(db, 1, approve=lambda line: (True, None), cancel=lambda r: None,
                            cv=PRIVATE_CV, now=NOW, status="applied")
         self.tick()
         self.assertFalse([t for t in self.fake.texts() if t.startswith("New strong match")])
@@ -466,7 +478,7 @@ class NothingCanSubmitTest(Case):
     def test_applied_or_later_stays_with_the_hud(self):
         self.tick()
         with closing(tracker.connect(self.career / "career.db")) as db:
-            tracker.change(db, 1, approve=lambda line: (True, None), remind=lambda *a: "r1", cancel=lambda r: None,
+            tracker.change(db, 1, approve=lambda line: (True, None), cancel=lambda r: None,
                            cv=PRIVATE_CV, now=NOW, status="applied")
         self.fake.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
         self.tick(NOW + timedelta(minutes=1))
@@ -626,7 +638,7 @@ class TrackerNoteHistoryTest(unittest.TestCase):
             career, _ = make_career(folder)
             with closing(tracker.connect(career / "career.db")) as db:
                 for fields in ({"status": "found"}, {"note": "called them"}):
-                    tracker.change(db, 2, approve=lambda line: (True, None), remind=alerts._never,
+                    tracker.change(db, 2, approve=lambda line: (True, None), 
                                    cancel=alerts._never, cv=PRIVATE_CV, now=NOW, **fields)
                 rows = [tuple(r) for r in db.execute(
                     "SELECT old_status, new_status, note FROM tracker_history WHERE job_id=2 ORDER BY id")]
