@@ -1,5 +1,41 @@
 # Agent handoff
 
+## 2026-12-19 Step 7 installed (02:05-02:08, owner pre-approved the install)
+
+1. **Merge:** fast-forward to `12d2f49`.
+2. **Plugin:** the link `hermes_data/plugins/jarvis-german -> ~/JARVIS_LIVE/plugins/jarvis-german`, plus `  - jarvis-german` in `plugins.enabled`. The old `config.yaml` is in `backups/german-install-20261219-020526/`.
+3. **Gateway restart:** new PID 444656, `gateway ensure --json` reports `ready`, and the log shows `plugin=jarvis-german` loading. The launcher's sync reported "already in sync".
+4. **Reminder:** the wrapper `hermes_data/scripts/german_reminder.py` and the cron job `german-reminder`, ID `0a5799fc0de4`: `0 19 * * *`, `--no-agent`, delivered to the owner's HUD chat. The first run is 2026-12-19 at 19:00.
+
+After every step these were unchanged:
+- `career.db` (`a591d83d…`)
+- the 09:00 scan job and its scripts
+- the tracker's code and reads (#101 shortlisted)
+- the phone-alerts job, its wrapper, settings and code
+
+The phone-alerts ticks stayed `ok`.
+
+Live checks without the speaker or microphone:
+- Edge TTS made the first question in `de-DE-KatjaNeural`.
+- The local Whisper `base` model, set to German, transcribed it word for word.
+- One cloud correction of a fixed test sentence returned the expected word-order fixes.
+
+None of this created `german.db`. It appears on the first use.
+
+Undo:
+
+```bash
+~/JARVIS_LIVE/start_hermes.sh --profile default cron remove 0a5799fc0de4
+rm ~/JARVIS_LIVE/hermes_data/scripts/german_reminder.py ~/JARVIS_LIVE/hermes_data/plugins/jarvis-german
+cp -p ~/JARVIS_LIVE/backups/german-install-20261219-020526/config.yaml ~/JARVIS_LIVE/hermes_data/config.yaml
+~/JARVIS_LIVE/start_hermes.sh --profile default gateway restart --detach
+```
+
+Not verified yet:
+- the tool chosen from plain language by the live model
+- the speaker and microphone in a real session
+- the 19:00 delivery into the HUD chat
+
 ## 2026-12-19 Step 7: German tutor, A2 to B1 (branch `step7-german`)
 
 The tutor is one chat tool, `german`. The plugin is `plugins/jarvis-german/`, and the logic is in `research_agent/german_tutor.py`, with 384 B1 nouns in `german_words.py`.
