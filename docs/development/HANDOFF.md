@@ -1,5 +1,35 @@
 # Agent handoff
 
+## 2026-12-19 Step 8 installed (03:00-03:02, owner pre-approved the install)
+
+1. **Merge:** fast-forward to `882cf42`.
+2. **Plugin:** the link `hermes_data/plugins/jarvis-mentor -> ~/JARVIS_LIVE/plugins/jarvis-mentor`, plus `  - jarvis-mentor` in `plugins.enabled`. The old `config.yaml` is in `backups/mentor-install-20261219-030053/`.
+3. **Gateway restart:** new PID 450113, `ready`. The log shows jarvis-mentor, jarvis-german and jarvis-tracker loading. The sync reported "already in sync".
+4. **Reminder:** the wrapper `hermes_data/scripts/project_reminder.py` and the cron job `project-reminder`, ID `48b490d1cc8d`: `0 18 * * 0`, `--no-agent`, delivered to the owner's HUD chat. The first run is 2026-12-20 at 18:00.
+
+After every step these were unchanged:
+- `career.db` (`a591d83d…`)
+- the 09:00 scan job and its scripts
+- the tracker's code and reads
+- the phone-alerts job, wrapper, settings and code
+- the German tutor's code, wrapper, link and reminder job (`german.db` does not exist yet)
+
+No project folder exists yet; it appears on the first "start project".
+
+Undo:
+
+```bash
+~/JARVIS_LIVE/start_hermes.sh --profile default cron remove 48b490d1cc8d
+rm ~/JARVIS_LIVE/hermes_data/scripts/project_reminder.py ~/JARVIS_LIVE/hermes_data/plugins/jarvis-mentor
+cp -p ~/JARVIS_LIVE/backups/mentor-install-20261219-030053/config.yaml ~/JARVIS_LIVE/hermes_data/config.yaml
+~/JARVIS_LIVE/start_hermes.sh --profile default gateway restart --detach
+```
+
+Not verified yet:
+- the live model choosing actions from plain language
+- a real cloud reply for the mentor (the same `call_llm` path worked for the German tutor)
+- the Sunday 18:00 delivery
+
 ## 2026-12-19 Step 8: project mentor (branch `step8-mentor`)
 
 The mentor is one chat tool, `project`, in toolset `project_mentor`. Hermes already has a Desktop toolset called `project`, and that name collision hid the tool from HUD sessions, so the toolset has its own name. The plugin is `plugins/jarvis-mentor/`, and the logic is in `research_agent/project_mentor.py`.
