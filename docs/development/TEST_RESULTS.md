@@ -1,5 +1,16 @@
 # Test results
 
+## 2026-12-19 Step 6 safety fixes (branch `step6-safety`, offline)
+
+| Command | Result |
+|---|---|
+| `cd research_agent && python3 -m unittest discover -p 'test_*.py'` | 106 run: 104 passed, 2 modules skipped (they need the Hermes interpreter) |
+| `test_cron_no_agent test_tracker_plugin` with the Hermes test interpreter | 9 passed |
+
+New tests in `SafetyTest`:
+- A `chat_id` equal to the bot's ID is refused before any Telegram call, and the error does not show the ID.
+- A send that Telegram refuses with 403 prints exactly one line, "Phone alerts failed: Telegram sendMessage failed: 403 Forbidden: bot was blocked by the user", exits 2, and the token appears nowhere.
+
 ## 2026-12-19 Step 6 audit fixes (branch `step6-fixes`, offline)
 
 Cores 0-1 with `nice`. The temperature was sampled before and after each run, maximum 88 C.

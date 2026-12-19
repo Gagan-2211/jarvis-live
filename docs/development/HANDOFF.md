@@ -1,5 +1,24 @@
 # Agent handoff
 
+## 2026-12-19 Step 6 chat ID fixed, safety fixes on branch `step6-safety` (not merged)
+
+The first `telegram.json` had the bot's own ID as `chat_id`, so Telegram refused every send with "403 Forbidden: the bot can't send messages to the bot".
+
+With alerts paused, the bot's waiting messages were read once (without confirming them). The sender ID of the owner's latest private `/start`, which differs from the bot's ID, was written as `chat_id`, keeping mode 600. One test message, "JARVIS alerts test, no action needed", was then delivered (message 5). Alerts are still off (`"enabled": false`).
+
+That `/start` is still waiting on Telegram's side. When alerts are turned on, the first tick reads it and replies with the short help text.
+
+Branch `step6-safety` (not merged):
+- `load_secrets` refuses a `chat_id` equal to the bot's own ID (the number before the colon in the token).
+- A failed Telegram call now carries Telegram's own reason, such as "403 Forbidden: bot was blocked by the user".
+- `main` prints that as one line on stdout, which the cron run record keeps, and exits 2.
+
+Merge (owner's decision):
+
+```bash
+git -C ~/JARVIS_LIVE merge --ff-only step6-safety
+```
+
 ## 2026-12-19 Step 6 installed, alerts off (owner approved each step)
 
 From 01:28 to 01:35 the owner approved each step one at a time. Nothing was pushed, and the gateway was not restarted.

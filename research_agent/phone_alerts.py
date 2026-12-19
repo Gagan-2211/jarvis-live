@@ -16,6 +16,7 @@ import secrets as token_source
 import sqlite3
 import stat
 import sys
+import urllib.error
 import urllib.request
 from contextlib import closing
 from datetime import datetime, time, timedelta
@@ -71,6 +72,8 @@ def load_secrets(path=SECRETS):
     token, chat = (data.get("token"), data.get("chat_id")) if isinstance(data, dict) else (None, None)
     if not (isinstance(token, str) and re.fullmatch(r"\d+:[\w-]{30,}", token)) or type(chat) is not int:
         raise AlertError(f'{path} needs "token" (from BotFather) and a numeric "chat_id".')
+    if chat == int(token.split(":")[0]):  # Telegram refuses a bot writing to itself (403)
+        raise AlertError(f'{path} has the bot\'s own ID as "chat_id". Use your own ID from your /start message.')
     return token, chat
 
 
@@ -90,6 +93,12 @@ class Telegram:
         try:
             with urllib.request.urlopen(request, timeout=20) as response:
                 body = json.load(response)
+        except urllib.error.HTTPError as error:  # Telegram's own reason, such as "Forbidden: bot was blocked"
+            try:
+                reason = json.loads(error.read() or b"{}").get("description") or error.reason
+            except (OSError, ValueError, AttributeError):
+                reason = error.reason
+            raise AlertError(f"Telegram {method} failed: {error.code} {redact(reason, self._token)}") from None
         except Exception as error:  # urllib errors can carry the URL, and with it the token
             raise AlertError(f"Telegram {method} failed: {redact(error, self._token)}") from None
         if not body.get("ok"):
@@ -459,7 +468,8 @@ def main(argv=None, api_factory=Telegram):
     try:
         tick(api_factory, career_dir=args.career_dir, secrets_path=args.secrets)
     except (AlertError, tracker.TrackerError) as error:
-        print(f"phone_alerts: {error}", file=sys.stderr)
+        # One line on stdout: the cron run record keeps it, so a failed send is never silent.
+        print("Phone alerts failed: " + " ".join(str(error).split()))
         return 2
     return 0
 

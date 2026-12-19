@@ -517,7 +517,7 @@ class TokenTest(Case):
                 contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(stdout):
             code = alerts.main(["tick", "--career-dir", str(self.career), "--secrets", str(self.secrets)])
         self.assertEqual(code, 2)
-        self.assertIn("<token hidden>", stderr.getvalue())
+        self.assertIn("<token hidden>", stdout.getvalue())
         self.tick()
         self.fake.tap(self.fake.buttons(alerts.APPROVE_LABEL)[0])
         self.tick(NOW + timedelta(minutes=1))
@@ -535,6 +535,33 @@ class TokenTest(Case):
             with self.assertRaises(alerts.AlertError) as caught:
                 alerts.Telegram(TOKEN).call("getMe")
         self.assertNotIn(TOKEN, str(caught.exception))
+
+
+class SafetyTest(Case):
+    def test_bot_id_as_chat_id_is_refused(self):
+        self.secrets.write_text(json.dumps({"token": TOKEN, "chat_id": int(TOKEN.split(":")[0])}))
+        with self.assertRaisesRegex(alerts.AlertError, "bot's own ID") as caught:
+            alerts.load_secrets(self.secrets)
+        self.assertNotIn(TOKEN.split(":")[0], str(caught.exception))
+        with self.assertRaises(alerts.AlertError):
+            self.tick()
+        self.assertEqual(self.fake.calls, [])
+
+    def test_failed_send_prints_one_line_with_telegram_reason(self):
+        body = json.dumps({"ok": False, "description": "Forbidden: bot was blocked by the user"}).encode()
+        refusal = urllib.error.HTTPError(f"https://api.telegram.org/bot{TOKEN}/sendMessage", 403, "Forbidden",
+                                         {}, io.BytesIO(body))
+        updates = io.BytesIO(json.dumps({"ok": True, "result": []}).encode())
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch("urllib.request.urlopen", side_effect=[updates, refusal]), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = alerts.main(["tick", "--career-dir", str(self.career), "--secrets", str(self.secrets)])
+        lines = stdout.getvalue().splitlines()
+        self.assertEqual(code, 2)                                  # the cron run is marked failed
+        self.assertEqual(len(lines), 1, lines)
+        self.assertEqual(lines[0], "Phone alerts failed: Telegram sendMessage failed: 403 "
+                                   "Forbidden: bot was blocked by the user")
+        self.assertNotIn(TOKEN, stdout.getvalue() + stderr.getvalue())
 
 
 class SecretsFileTest(Case):
