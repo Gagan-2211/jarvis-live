@@ -1,0 +1,5 @@
+name: jarvis-german
+version: 1.0.0
+description: "German tutor from A2 to B1: placement, lessons, flashcards, writing, speaking and progress."
+provides_tools:
+  - german

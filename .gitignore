@@ -35,3 +35,7 @@
 /plugins/jarvis-tracker/*
 !/plugins/jarvis-tracker/__init__.py
 !/plugins/jarvis-tracker/plugin.yaml
+!/plugins/jarvis-german/
+/plugins/jarvis-german/*
+!/plugins/jarvis-german/__init__.py
+!/plugins/jarvis-german/plugin.yaml

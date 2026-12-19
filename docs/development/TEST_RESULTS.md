@@ -1,5 +1,29 @@
 # Test results
 
+## 2026-12-19 Step 7 German tutor (branch `step7-german`, offline)
+
+Cores 0-1 with `nice`, maximum 86 C sampled. The cloud model, speaker, microphone and Whisper are fakes, and sockets are blocked.
+
+| Command | Result |
+|---|---|
+| `cd research_agent && python3 -m unittest discover -p 'test_*.py'` | 122 run: 119 passed, 3 modules skipped (they need the Hermes interpreter) |
+| `test_german_plugin` with the Hermes test interpreter (own process) | 3 passed |
+| `test_tracker_plugin test_cron_no_agent` with the Hermes test interpreter | 9 passed |
+
+`test_german_tutor.py` (15 tests) covers:
+- **Saving progress:** placement, lessons and progress are read back through a new connection.
+- **The Leitner schedule:** box moves and due dates, the daily new-card limit, and that cards not shown cannot be answered.
+- **Writing:** a correction is parsed, scored out of 20, and the next lesson picks the point with the mistakes. An unreadable model reply saves nothing.
+- **Speaking:** the question is spoken, the answer recorded, transcribed and corrected.
+- **Privacy:** only the redacted practice text is sent; no CV line, email or phone number is.
+- **Write limit:** every action writes only `german.db`, starts no process and creates no temp file, and a link at the database path is refused.
+- **Reminder:** one reminder a day, none after practice, no phone message while alerts are off or paused, and a failed phone send prints one line.
+
+`test_german_plugin.py` covers:
+- the tool loads and is offered to the HUD's sessions
+- it writes its database without any approval prompt
+- bad input returns a tool error
+
 ## 2026-12-19 Step 6 safety fixes (branch `step6-safety`, offline)
 
 | Command | Result |

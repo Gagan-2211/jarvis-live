@@ -1,5 +1,37 @@
 # Agent handoff
 
+## 2026-12-19 Step 7: German tutor, A2 to B1 (branch `step7-german`)
+
+The tutor is one chat tool, `german`. The plugin is `plugins/jarvis-german/`, and the logic is in `research_agent/german_tutor.py`, with 384 B1 nouns in `german_words.py`.
+
+**What it does:**
+- **Placement:** 10 questions. A score of 8 or more means B1, 5 or more A2, otherwise A1.
+- **Daily lesson:** one of 10 B1 grammar points, with a short explanation, 5 examples and 5 checked exercises. These run offline, with no model.
+- **Flashcards:** Leitner boxes 1-5, with reviews after 1, 2, 4, 8 and 16 days. Ten new words a day and at most 20 cards per review. A wrong answer goes back to box 1, and a card counts as learnt from box 3.
+- **Writing:** a B1 email or opinion task of about 80 words. The cloud model corrects it sentence by sentence, explains each mistake in English, and scores the four B1 marking points from 0 to 5 each.
+- **Speaking:** the tutor speaks a B1 question through the laptop speaker (Edge TTS, `de-DE-KatjaNeural`) and records the microphone for 20 seconds. The local multilingual Whisper `base` model transcribes the answer with language German, and the cloud model corrects it.
+- **Progress:** days practised, streak, words learnt, common mistakes and weak grammar points.
+- **How mistakes feed lessons:** the next lesson picks the grammar point with the most mistakes in the last 14 days of writing and speaking, then any point not practised yet, then the weakest. It is never the same point twice in a row.
+
+**Write limit:**
+- The tool writes only `hermes_data/german/german.db`: mode 600, in a mode 700 folder, and a link there is refused. It asks for no Allow once.
+- Speech is played and recorded in memory, never saved to a file.
+- `test_german_tutor.py` runs every action with file, folder, database, process and temp-file calls intercepted, and shows that the only write target is `german.db`.
+
+**Cloud model:**
+- The tool calls Hermes's `call_llm` with task `german_tutor`, which uses the configured main model.
+- It sends a fixed instruction plus the owner's German text, with email addresses, phone numbers, links and IBANs replaced by placeholders.
+- It never reads the CV, `cv_facts.json` or `career.db`, and a test checks this.
+- Edge TTS sends only the fixed German question to Microsoft's speech service.
+
+**Reminder:** a script-only cron job, `german-reminder`, runs at 19:00 through `hermes_data/scripts/german_reminder.py`. If there is no practice today and no reminder yet today:
+- it prints one reminder line, which the cron job delivers into the owner's HUD chat
+- it sends one phone message through the Step 6 bot, but only while Step 6 is enabled and not paused
+
+A failed phone send prints one line.
+
+Hermes's literal Inbox reminders cannot be skipped conditionally, and a cron script cannot import Hermes (its PYTHONPATH is removed). So the reminder uses delivery to the HUD chat (`local:<chat id>`), the same chat the Step 3 reminder test came from.
+
 ## 2026-12-19 Step 6 chat ID fixed, safety fixes on branch `step6-safety` (not merged)
 
 The first `telegram.json` had the bot's own ID as `chat_id`, so Telegram refused every send with "403 Forbidden: the bot can't send messages to the bot".
