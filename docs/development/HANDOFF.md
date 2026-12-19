@@ -26,10 +26,15 @@ Two tests prove there are no model calls:
 
    Each ad is scored once, when `tick` first sees it, and is never alerted twice.
 
+   When `cv_facts.json` changes (the state keeps its SHA-256), ads that were never alerted or put in a digest are forgotten and scored again with the new facts. For example, an ad blocked for German C1 becomes an alert once your German level says C1. Ads already reported are not repeated.
+
    Only ads that were on their job board at the last scan count (`active=1`), as in the tracker's summary.
 
    **Why #35 (78) is missing from today's digest.** Agile Robots' "Intern (m/f/d) Robot Learning" was last seen on the board on 2026-12-16 at 08:00. The 2026-12-17 and 2026-12-18 scans did not find it, so the scan marked it inactive. The 78 comes from the Step 4 score files, which score every stored ad, inactive ones included. This is intended, not a bug: an ad that has left the board cannot be applied to. If it comes back, the next scan makes it active again, and the next tick scores and reports it as new.
-5. **Daily digest.** Sent once a day at or after 09:15 (`digest_time` in the settings file), after the 09:00 scan. It lists the new 60-84 ads since the last digest, applications due for a follow-up, and drafts waiting for your review.
+5. **Daily digest.** Sent once a day at or after 09:15 (`digest_time` in the settings file; a value that cannot be read falls back to 09:15), after the 09:00 scan. It lists:
+   - the new 60-84 ads since the last digest, leaving out ads the tracker has with any status other than `found` (the same rule as the tracker's summary)
+   - applications due for a follow-up
+   - drafts waiting for your review
 6. **Batch approval.** Each draft gets **Mark ready (I'll review on laptop)** and **Skip** buttons.
    - A tap does nothing on its own. The bot answers with the same one-line confirmation the HUD shows, plus **Confirm once** and **Cancel**. This matches the HUD's Allow Once.
    - A confirmation works once and only for 10 minutes, and only if the application has not changed in between.
@@ -40,7 +45,9 @@ Two tests prove there are no model calls:
 7. **Approval rules and history.** Phone writes go through the tracker's one writer, `change()`, with the same rules as the HUD. Each one lands in `tracker_history`. A small tracker change makes note-only changes (such as Skip on an ad that is already tracked) add a history row too. Before, only status changes did; this applies to the HUD as well. Pause and resume are logged in the alerts state database.
 8. **Kill switch.** There are two:
    - **The message "pause alerts"** stops all alerts and digests right away. "resume alerts" starts them again, after a confirm tap.
-   - **The settings flag:** `"enabled": false` in `hermes_data/career/step6/settings.json` stops everything, including reading the phone. A missing or unreadable settings file counts as off.
+   - **The settings flag:** `"enabled": false` in `hermes_data/career/step6/settings.json` stops everything, including reading the phone.
+     - A missing file counts as off, quietly.
+     - A file that cannot be read, is not valid JSON, or has no true/false `enabled` also counts as off. Each tick then prints one line, "Phone alerts are OFF: …", which the cron job records.
 9. **State.** `hermes_data/career/step6/alerts.db` is a new private database owned by this script, so `career.db` needs no new migration. It holds the ads seen, drafts and their state, pending confirmations, the Telegram update offset, the pause flag and a small event log.
 
 Guards:

@@ -352,6 +352,83 @@ class SkipTest(Case):
         self.assertEqual(later.count("Drafts waiting for your review: none"), 2)
 
 
+class AuditFixTest(Case):
+    def set_status(self, job_id, status, note=None):
+        with closing(tracker.connect(self.career / "career.db")) as db:
+            tracker.change(db, job_id, approve=lambda line: (True, None), remind=alerts._never,
+                           cancel=alerts._never, cv=PRIVATE_CV, now=NOW, status=status, note=note)
+
+    def test_digest_skips_ads_already_acted_on(self):
+        self.set_status(2, "shortlisted")
+        self.tick()
+        digest = [t for t in self.fake.texts() if t.startswith("Daily digest")][0]
+        self.assertIn("New ads scoring 60-84: none", digest)
+        self.assertNotIn("Middle AG", digest)
+        self.set_status(2, "found", "not for me after all")  # back to "found" later: already settled, not repeated
+        self.tick(NOW + timedelta(days=1))
+        self.assertNotIn("Middle AG", "\n".join(self.fake.texts()))
+
+    def test_digest_keeps_ads_tracked_only_as_found(self):
+        self.set_status(2, "found")
+        self.tick()
+        digest = [t for t in self.fake.texts() if t.startswith("Daily digest")][0]
+        self.assertIn("#2 Middle AG", digest)
+
+    def test_bad_digest_time_falls_back_to_0915(self):
+        settings = self.career / "step6" / "settings.json"
+        settings.write_text(json.dumps({"enabled": True, "digest_time": "9.15"}))
+        self.tick(NOW.replace(hour=9, minute=10))
+        self.assertFalse([t for t in self.fake.texts() if t.startswith("Daily digest")])
+        self.tick(NOW.replace(hour=9, minute=16))
+        self.assertTrue([t for t in self.fake.texts() if t.startswith("Daily digest")])
+        self.assertEqual(self.log, [])
+
+    def test_broken_settings_stay_off_with_one_line(self):
+        settings = self.career / "step6" / "settings.json"
+        for content, reason in (("{broken", "is not valid JSON"), (json.dumps({"enabled": "true"}), "needs"),
+                                (json.dumps(["enabled"]), "needs"), (b"\xff\xfe", "cannot read")):
+            settings.write_bytes(content if isinstance(content, bytes) else content.encode())
+            self.log.clear()
+            self.tick()
+            self.assertEqual(len(self.log), 1, content)
+            self.assertTrue(self.log[0].startswith("Phone alerts are OFF:"), self.log)
+            self.assertIn(reason, self.log[0])
+            self.assertEqual(self.fake.calls, [])
+        for quiet in (json.dumps({"enabled": False}), None):  # off on purpose, or never set up: no output
+            settings.unlink(missing_ok=True)
+            if quiet:
+                settings.write_text(quiet)
+            self.log.clear()
+            self.tick()
+            self.assertEqual((self.log, self.fake.calls), ([], []))
+
+    def test_changed_cv_facts_rescore_unreported_ads(self):
+        german = ad("Requirements:\n- Python\n- Fluent German (C1)", title="German Intern")
+        with closing(sqlite3.connect(self.career / "career.db")) as db, db:
+            db.execute("INSERT INTO career_jobs VALUES (5, 'https://example.com/5', 'Lang AG', ?, 1)",
+                       (json.dumps(german),))
+        self.tick()                                          # #5 is blocked (German A2): never sent
+        self.assertNotIn("Lang AG", self.all_outgoing())
+        before = len(self.fake.texts())
+        self.tick(NOW + timedelta(minutes=1))                # same CV: nothing is scored again
+        self.assertEqual(len(self.fake.texts()), before)
+        facts = self.career / "step4" / "cv_facts.json"
+        cv = json.loads(facts.read_text())
+        cv["profile"]["german_level"] = "C1"
+        cv["lines"].append({"id": "lang-2", "section": "languages", "text": "German C1."})
+        facts.write_text(json.dumps(cv))
+        self.tick(NOW + timedelta(minutes=2))
+        new = self.fake.texts()[before:]
+        self.assertEqual([t.split("\n")[0] for t in new],
+                         ["New strong match. A draft is saved on the laptop for your review."])
+        self.assertIn("#5 Lang AG", new[0])                  # rescored and alerted
+        # Ads already reported (#1 alerted, #2 in the digest) are not repeated.
+        self.assertNotIn("Strong GmbH", new[0])
+        with closing(alerts.open_state(self.career / "step6")) as state:
+            self.assertEqual(state.execute("SELECT COUNT(*) FROM seen WHERE job_id IN (1, 2)").fetchone()[0], 2)
+            self.assertIn("CV facts changed", state.execute("SELECT event FROM events").fetchall()[-1][0])
+
+
 class StaleDraftTest(Case):
     def test_draft_moved_on_in_the_hud_leaves_the_phone(self):
         self.tick(NOW.replace(hour=9, minute=5))           # alert sent, no digest yet

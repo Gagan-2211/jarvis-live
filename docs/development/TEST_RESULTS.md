@@ -1,5 +1,20 @@
 # Test results
 
+## 2026-12-19 Step 6 audit fixes (branch `step6-fixes`, offline)
+
+Cores 0-1 with `nice`. The temperature was sampled before and after each run, maximum 88 C.
+
+| Command | Result |
+|---|---|
+| `cd research_agent && python3 -m unittest discover -p 'test_*.py'` | 104 run: 102 passed, 2 modules skipped (they need the Hermes interpreter) |
+| `test_cron_no_agent test_tracker_plugin` with the Hermes test interpreter | 9 passed |
+
+The five new tests in `test_phone_alerts.py` (`AuditFixTest`):
+- **Acted-on ads:** the digest leaves out an ad you shortlisted, and it does not come back after you move it back to `found`. An ad tracked only as `found` is still listed.
+- **digest_time:** a bad value such as "9.15" uses 09:15 and prints nothing.
+- **Broken settings:** invalid JSON, a non-boolean `enabled`, a JSON list, and an unreadable encoding each stay off and print one "Phone alerts are OFF" line. A missing file, or `enabled: false`, prints nothing.
+- **Changed CV facts:** an ad blocked for German C1 becomes an alert after `cv_facts.json` changes. Ads already alerted or in a digest are not repeated, and an unchanged file scores nothing again.
+
 ## 2026-12-19 Step 6: phone alerts (branch `step6-alerts`, offline)
 
 Everything ran on cores 0-1 with `nice`. The CPU temperature was sampled before and after each run, maximum 88 C; the runs are seconds long. No network was used: Telegram is replaced by a fake, and the tests make any socket use fail.

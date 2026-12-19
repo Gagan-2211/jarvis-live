@@ -8,6 +8,7 @@ Usage: phone_alerts.py tick [--career-dir DIR] [--secrets FILE]
 
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -100,14 +101,31 @@ def redact(value, token):
     return str(value).replace(token, "<token hidden>") if token else str(value)
 
 
+DIGEST_AT = time(9, 15)
+
+
 def read_settings(folder):
-    """The kill switch. A missing or broken file means off."""
+    """The kill switch: (enabled, digest time, problem). A missing file is off and quiet; a broken one is
+    off with a one-line problem the cron job records. A bad digest_time alone falls back to 09:15."""
+    path = Path(folder) / "settings.json"
     try:
-        data = json.loads((Path(folder) / "settings.json").read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return False, DIGEST_AT, None
+    except (OSError, UnicodeError) as error:
+        return False, DIGEST_AT, f"cannot read {path} ({type(error).__name__})"
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return False, DIGEST_AT, f"{path} is not valid JSON"
+    if not isinstance(data, dict) or not isinstance(data.get("enabled"), bool):
+        return False, DIGEST_AT, f'{path} needs "enabled": true or false'
+    try:
         hour, minute = map(int, str(data.get("digest_time", "09:15")).split(":"))
-        return data.get("enabled") is True, time(hour, minute)
-    except (OSError, ValueError, TypeError, AttributeError):
-        return False, time(9, 15)
+        at = time(hour, minute)
+    except (ValueError, TypeError):
+        at = DIGEST_AT
+    return data["enabled"], at, None
 
 
 def open_state(folder):
@@ -286,6 +304,22 @@ class Bot:
 
     # Outgoing
 
+    def rescore_if_cv_changed(self, cv_hash):
+        """New CV facts can change scores and blockers: forget the ads never reported, so they are scored again."""
+        old = _get(self.state, "cv_hash")
+        if old is not None and old != cv_hash:
+            forget = [job_id for (job_id,) in self.state.execute(
+                "SELECT job_id FROM seen WHERE alerted_at IS NULL AND digested_at IS NULL")]
+            for job_id in forget:
+                draft = self.state.execute("SELECT path FROM drafts WHERE job_id=? AND state='waiting'",
+                                           (job_id,)).fetchone()
+                if draft:  # its alert never went out; a new draft is written if it still scores 85+
+                    Path(draft[0]).unlink(missing_ok=True)
+                    self.state.execute("DELETE FROM drafts WHERE job_id=?", (job_id,))
+                self.state.execute("DELETE FROM seen WHERE job_id=?", (job_id,))
+            _event(self.state, self.now, f"CV facts changed; {len(forget)} unreported ads will be scored again")
+        _set(self.state, "cv_hash", cv_hash)
+
     def score_new_ads(self):
         known = {job_id for (job_id,) in self.state.execute("SELECT job_id FROM seen")}
         for job in self.db.execute("SELECT id, url, company, payload FROM career_jobs WHERE active=1 ORDER BY id"):
@@ -344,9 +378,11 @@ class Bot:
         self._draft_cards()
 
     def _digest(self):
-        new = [job_id for (job_id,) in self.state.execute(
+        unreported = [job_id for (job_id,) in self.state.execute(
             "SELECT job_id FROM seen WHERE action='list_with_gaps' AND digested_at IS NULL "
             "AND score BETWEEN 60 AND 84 ORDER BY score DESC, job_id")]
+        acted = tracker.acted_on(self.db)  # the same rule as the tracker's summary
+        new = [job_id for job_id in unreported if job_id not in acted]
         due = [r for r in tracker._rows(self.db, "WHERE a.next_follow_up <= ?", (self.today.isoformat(),))]
         waiting = [job_id for (job_id,) in self.state.execute(
             "SELECT job_id FROM drafts WHERE state='waiting' ORDER BY job_id")]
@@ -366,8 +402,9 @@ class Bot:
         self.send(message)
         # shortcut: a digest longer than one message is resent whole if a later part fails; it is one
         # message on today's data, so split the record per part only if digests grow that long.
+        # Acted-on ads are settled too, so they never turn up in a later digest.
         self.state.executemany("UPDATE seen SET digested_at=? WHERE job_id=?",
-                               [(self.now.isoformat(timespec="seconds"), job_id) for job_id in new])
+                               [(self.now.isoformat(timespec="seconds"), job_id) for job_id in unreported])
         _set(self.state, "digest_date", self.today.isoformat())
 
     def _draft_cards(self):
@@ -384,8 +421,11 @@ def tick(api_factory, *, career_dir=CAREER_DIR, secrets_path=SECRETS, now=None, 
     """Read the phone, then send what is due. Does nothing at all while settings.json says off."""
     career_dir = Path(career_dir)
     folder = career_dir / "step6"
-    enabled, digest_at = read_settings(folder)
-    if not enabled:  # silent: cron delivers any output, and this runs every minute
+    enabled, digest_at, problem = read_settings(folder)
+    if problem:  # one line a minute in the cron run record until the file is fixed
+        log(f"Phone alerts are OFF: {problem}. Fix the file or set \"enabled\": false.")
+        return
+    if not enabled:  # silent: cron records any output, and this runs every minute
         return
     token, owner = load_secrets(secrets_path)
     try:
@@ -394,13 +434,15 @@ def tick(api_factory, *, career_dir=CAREER_DIR, secrets_path=SECRETS, now=None, 
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:  # the previous minute's tick is still running
                 return
-            cv = json.loads((career_dir / "step4" / "cv_facts.json").read_text(encoding="utf-8"))
+            raw = (career_dir / "step4" / "cv_facts.json").read_bytes()
+            cv = json.loads(raw)
             with closing(open_state(folder)) as state, closing(tracker.connect(career_dir / "career.db")) as db:
                 bot = Bot(api_factory(token), owner, db, state, cv, folder / "drafts",
                           now or datetime.now().astimezone(), log)
                 bot.read_phone()
                 if bot.paused():
                     return
+                bot.rescore_if_cv_changed(hashlib.sha256(raw).hexdigest())
                 bot.score_new_ads()
                 bot.send_alerts()
                 bot.send_digest(digest_at)

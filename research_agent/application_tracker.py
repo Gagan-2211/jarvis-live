@@ -291,12 +291,17 @@ def follow_ups(db, today):
                     "due now" if r["next_follow_up"] <= today.isoformat() else "later") for r in rows])
 
 
+def acted_on(db):
+    """Ads the owner has done something with. "found" alone does not count."""
+    return {job_id for (job_id,) in db.execute("SELECT job_id FROM tracker_applications WHERE status!='found'")}
+
+
 def summary(db, cv, today):
     counts = dict(db.execute("SELECT status, COUNT(*) FROM tracker_applications GROUP BY status"))
     text = _table(("Status", "Count"), [(status, counts.get(status, 0)) for status in STATUSES])
     if cv is None:
         return text + "\n\nNo CV facts file, so the 60-84 ads cannot be worked out."
-    acted = {job_id for (job_id,) in db.execute("SELECT job_id FROM tracker_applications WHERE status!='found'")}
+    acted = acted_on(db)
     open_ads, blocked_ads = [], 0
     for job in db.execute("SELECT id, url, company, payload FROM career_jobs WHERE active=1 ORDER BY id"):
         if job["id"] in acted:
