@@ -39,3 +39,7 @@
 /plugins/jarvis-german/*
 !/plugins/jarvis-german/__init__.py
 !/plugins/jarvis-german/plugin.yaml
+!/plugins/jarvis-mentor/
+/plugins/jarvis-mentor/*
+!/plugins/jarvis-mentor/__init__.py
+!/plugins/jarvis-mentor/plugin.yaml

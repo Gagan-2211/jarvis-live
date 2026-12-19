@@ -1,0 +1,5 @@
+name: jarvis-mentor
+version: 1.0.0
+description: "Project mentor: project notes, next tasks, reviews, interview quizzes, resume lines and skill gaps."
+provides_tools:
+  - project

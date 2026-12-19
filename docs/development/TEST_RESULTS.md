@@ -1,5 +1,24 @@
 # Test results
 
+## 2026-12-19 Step 8 project mentor (branch `step8-mentor`, offline)
+
+Cores 0-1 with `nice`, maximum 88 C sampled. The model is a fake, and sockets are blocked.
+
+| Command | Result |
+|---|---|
+| `cd research_agent && python3 -m unittest discover -p 'test_*.py'` | 136 run: 132 passed, 4 modules skipped (they need the Hermes interpreter) |
+| `test_mentor_plugin` with the Hermes test interpreter (own process) | 3 passed |
+| `test_german_plugin` with the Hermes test interpreter (own process) | 3 passed |
+| `test_tracker_plugin test_cron_no_agent` with the Hermes test interpreter | 9 passed |
+
+`test_project_mentor.py` (13 tests) covers:
+- **Write limit:** only the two note files and their folders are written, no process is started, a link at LOG.md is refused, and the code folder is byte-identical afterwards.
+- **Code folders:** secrets, `.git` internals (config with a token, hooks) and the 1 MB file never reach the model. The README, file list and commit messages do.
+- **Privacy:** no CV line, email, phone number or token is sent.
+- **Resume lines:** only completed milestones and log lines are offered, an invented "40%" is flagged, and nothing logged means no lines.
+- **Gaps:** projects are ranked by the ads their milestones cover.
+- **Reminder:** a line only when nothing was logged since Monday, and a failed phone send is one line.
+
 ## 2026-12-19 Step 7 German tutor (branch `step7-german`, offline)
 
 Cores 0-1 with `nice`, maximum 86 C sampled. The cloud model, speaker, microphone and Whisper are fakes, and sockets are blocked.

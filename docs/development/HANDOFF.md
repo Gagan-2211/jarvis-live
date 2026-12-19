@@ -1,5 +1,36 @@
 # Agent handoff
 
+## 2026-12-19 Step 8: project mentor (branch `step8-mentor`)
+
+The mentor is one chat tool, `project`, in toolset `project_mentor`. Hermes already has a Desktop toolset called `project`, and that name collision hid the tool from HUD sessions, so the toolset has its own name. The plugin is `plugins/jarvis-mentor/`, and the logic is in `research_agent/project_mentor.py`.
+
+**Actions:**
+- **start:** three templates (`ur5e-pick-place`, `mujoco-imitation`, `warehouse-nav`, each with milestones of 1-3 h) or a free goal.
+- **link:** registers a code folder, read-only.
+- **next:** one 1-2 hour task, with steps and a "done when".
+- **log:** a dated line in LOG.md, optionally marking a milestone done.
+- **review:** Done, Stuck, Drop, Next.
+- **quiz / quiz_answer:** five interview questions, then feedback on the owner's answers.
+- **resume:** 2-3 bullets from completed milestones and log lines only. Any number not in the log is flagged `[needs evidence]` by code, whatever the model says.
+- **gaps:** skill names from `career/step4/out/missing_skills.csv` matched against each project's milestones and the templates, with no model involved. On today's data `mujoco-imitation` covers the most ads (41).
+- **templates:** lists the three templates.
+
+**Write limit:**
+- The tool writes only `workspace/projects/<name>/PROJECT.md` and `LOG.md` (and creates those folders), never through a link, and asks for no Allow once.
+- A test intercepts file, folder, process and temp-file calls through every action, and checks that the linked code folder's contents and modes are byte-identical afterwards.
+
+**Code folders:** read only.
+- Never written, run or built.
+- Skipped: `.env*`, key, token, secret, credential and password files, `.git` (except reading `.git/logs/HEAD` as text for commit messages; git itself is never run), build, venv and node_modules folders, and anything over 1 MB.
+
+**Cloud model:**
+- It sees project notes, the README, file names and commit messages, with email addresses, phone numbers, links, private keys and token-like strings removed.
+- It never sees the CV or `career.db`.
+
+**Reminder:** a script-only cron job, `project-reminder`, runs on Sundays at 18:00 through `hermes_data/scripts/project_reminder.py`. When no LOG.md has a line dated since Monday:
+- it prints one line, which goes into the owner's HUD chat
+- it sends one phone message through the Step 6 bot, only while alerts are on and not paused (the same switch as the German reminder)
+
 ## 2026-12-19 Step 7 installed (02:05-02:08, owner pre-approved the install)
 
 1. **Merge:** fast-forward to `12d2f49`.
