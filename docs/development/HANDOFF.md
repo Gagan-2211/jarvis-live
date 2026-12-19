@@ -1,5 +1,31 @@
 # Agent handoff
 
+## 2026-12-19 No timed reminders installed (03:17-03:19)
+
+1. **Merge:** fast-forward to `1b08db1`.
+2. **Reminders removed:** cron jobs `german-reminder` (`0a5799fc0de4`) and `project-reminder` (`48b490d1cc8d`), plus `hermes_data/scripts/german_reminder.py` and `project_reminder.py`.
+3. **Digest off:** `"digest": false` added to `career/step6/settings.json`.
+4. **New tool:** linked `jarvis-whatsnew` and added it to `plugins.enabled`. The old `config.yaml` and `settings.json` are in `backups/quiet-install-20261219-031812/`.
+5. **Gateway restart:** PID 453833, `ready`. The tracker, German tutor, mentor and whats_new plugins all loaded.
+
+Cron jobs left:
+- `germany-robotics-internships` (09:00 daily, unchanged)
+- `phone-alerts` (every minute; instant 85+ alerts and phone buttons only)
+- the two disabled Step 3 test reminders from 2026-12-16, which never run again
+
+**Unchanged after every step:**
+- `career.db` (`a591d83d…`)
+- the 09:00 scan's definition and scripts
+- the tracker's reads (#101 shortlisted, no follow-ups)
+- the phone-alerts job definition and wrapper
+- the German tutor and mentor code and links (no `german.db` or project yet)
+
+**Changed, as intended:** the tracker and phone-alerts code (merge), the settings file, and the two reminder jobs (gone).
+
+A read-only dry run of "what's new" on live data found one new 60-84 match from the last week (#136, 77), with nothing overdue, no German started and no project. The state file was not written, so the owner's first ask still covers the last week.
+
+To get the digest back, remove `"digest": false` from `settings.json`.
+
 ## 2026-12-19 No timed reminders: JARVIS speaks only when asked (branch `step9-quiet`)
 
 The owner decided that JARVIS should not start conversations on a timer. Changes:
